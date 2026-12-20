@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ניסויי מעבדה לכיתה ט׳ - אגף מו״פ</title>
+<meta name="description" content="ארבעה ניסויי מעבדה וירטואליים לכיתה ט׳: אנזימים, מרחק בלימה, חוקי ניוטון וברירה טבעית. במחשב ובמשקפי Quest 3.">
+<meta property="og:title" content="ניסויי מעבדה לכיתה ט׳ - אגף מו״פ">
+<meta property="og:description" content="ארבעה ניסויי מעבדה וירטואליים לכיתה ט׳, במחשב ובמשקפי Quest 3.">
+<meta property="og:image" content="/img/evo.jpg">
+<meta property="og:locale" content="he_IL">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Assistant:wght@400;600;700&family=Karantina:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bench:#E9EEEC;      /* lab bench, cool */
+  --paper:#F7F9F8;
+  --ink:#14272C;        /* deep ink, blue-green */
+  --ink-soft:#4A5F64;
+  --glass:#0F6B66;      /* lab-glass teal: links, focus */
+  --line:#C9D4D1;
+  --mars:#C4572E; --stunt:#D9932A; --neon:#21A89B; --forest:#B99418;
+  --display:"Karantina", "Assistant", sans-serif;
+  --body:"Assistant", Arial, sans-serif;
+  --wrap:min(1180px, 100% - 2*clamp(20px, 5vw, 56px));
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bench);color:var(--ink);font:400 1.125rem/1.6 var(--body);-webkit-font-smoothing:antialiased}
+img{display:block;max-width:100%}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--glass);outline-offset:3px;border-radius:4px}
+.wrap{width:var(--wrap);margin-inline:auto}
+
+/* ---------- hero ---------- */
+.hero{padding-block:clamp(40px,7vw,96px) clamp(40px,7vw,88px)}
+.hero-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:clamp(28px,5vw,72px);align-items:end}
+h1{font-family:var(--display);font-weight:700;margin:0;line-height:.84;letter-spacing:-.005em;font-size:clamp(4.6rem,12.5vw,10.5rem)}
+h1 .l2{display:block}
+h1 .by{display:flex;align-items:center;gap:.25em;font-size:.34em;line-height:1.1;font-weight:400;margin-top:.32em;color:var(--ink-soft)}
+.lede{max-width:34ch;font-size:clamp(1.1rem,1.6vw,1.3rem);margin:clamp(20px,3vw,32px) 0 0;color:var(--ink-soft)}
+.lede strong{color:var(--ink);font-weight:600}
+
+/* four worlds as tall viewing slits */
+.worlds{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;height:clamp(260px,38vw,470px);margin:0;padding:0;list-style:none}
+.worlds li{position:relative;overflow:hidden;border-radius:999px 999px 18px 18px;background:var(--ink)}
+.worlds li:nth-child(even){transform:translateY(-34px)}
+.worlds img{width:100%;height:100%;object-fit:cover}
+.worlds a{display:block;height:100%}
+.worlds span{position:absolute;inset:auto 0 0;padding:28px 8px 12px;text-align:center;color:#fff;font:700 1.5rem/1 var(--display);background:linear-gradient(transparent,rgba(10,22,26,.78))}
+.worlds li:nth-child(1) img{object-position:27% 50%}
+.worlds li:nth-child(2) img{object-position:57% 50%}
+.worlds li:nth-child(3) img{object-position:50% 50%}
+.worlds li:nth-child(4) img{object-position:46% 50%}
+@media (prefers-reduced-motion:no-preference){
+  .worlds li{animation:open .9s cubic-bezier(.2,.7,.1,1) both}
+  .worlds li:nth-child(1){animation-delay:.05s}.worlds li:nth-child(2){animation-delay:.15s}
+  .worlds li:nth-child(3){animation-delay:.25s}.worlds li:nth-child(4){animation-delay:.35s}
+  @keyframes open{from{clip-path:inset(48% 0 48% 0 round 999px)}to{clip-path:inset(0 0 0 0 round 0)}}
+}
+
+/* ---------- experiments ---------- */
+.labs{background:var(--paper);border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding-block:clamp(48px,7vw,96px)}
+.labs h2,.team h2{font:700 clamp(2.6rem,5vw,3.6rem)/1 var(--display);margin:0 0 clamp(28px,4vw,48px)}
+.lab{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:clamp(24px,4vw,56px);align-items:center;padding-block:clamp(32px,4.5vw,56px);border-top:1px solid var(--line)}
+.lab:first-of-type{border-top:0;padding-top:0}
+.lab-n{display:flex;align-items:baseline;gap:14px;margin:0 0 6px;font-weight:700;color:var(--c)}
+.lab-n b{font:700 3.4rem/.8 var(--display)}
+.lab h3{font:700 clamp(2.8rem,5.4vw,4.2rem)/.9 var(--display);margin:0 0 12px}
+.topic{display:inline-block;margin:0 0 16px;padding:3px 12px;border-radius:6px;font-weight:700;font-size:1rem;background:color-mix(in srgb,var(--c) 16%,transparent);color:color-mix(in srgb,var(--c) 70%,var(--ink))}
+.lab p{margin:0 0 14px;max-width:46ch}
+.where{font-size:.98rem;color:var(--ink-soft)}
+.actions{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;margin-top:22px}
+.btn{display:inline-flex;align-items:center;gap:10px;padding:12px 24px;border-radius:999px;background:var(--ink);color:#fff;text-decoration:none;font-weight:700;transition:background .2s}
+.btn:hover{background:color-mix(in srgb,var(--c) 75%,var(--ink))}
+.btn svg{transform:scaleX(-1)}
+.more{font-weight:600;color:var(--glass);text-underline-offset:4px}
+.shot{position:relative;margin:0;border-radius:18px;overflow:hidden;aspect-ratio:16/9;background:var(--ink);box-shadow:0 0 0 1px rgba(20,39,44,.08),0 22px 40px -24px rgba(20,39,44,.45)}
+.shot img{width:100%;height:100%;object-fit:cover;transition:transform .6s cubic-bezier(.2,.7,.1,1)}
+.shot a:hover img{transform:scale(1.025)}
+.shot::after{content:"";position:absolute;inset:auto 0 0;height:5px;background:var(--c)}
+
+/* ---------- team ---------- */
+.team{padding-block:clamp(48px,7vw,96px)}
+.people{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(16px,2.5vw,32px)}
+.person{border-top:3px solid var(--ink);padding-top:14px}
+.person .name{font:700 clamp(1.9rem,3vw,2.4rem)/1 var(--display);margin:0}
+.person .photo{display:none} /* photos and bios come in a later round */
+
+footer{border-top:1px solid var(--line);padding-block:26px;color:var(--ink-soft);font-size:.95rem}
+footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 24px}
+
+/* ---------- small screens ---------- */
+@media (max-width:860px){
+  .hero-grid{grid-template-columns:1fr}
+  .worlds{height:clamp(200px,58vw,340px);gap:8px}
+  .worlds li:nth-child(even){transform:translateY(-18px)}
+  .worlds span{font-size:1.05rem;line-height:.95;padding-bottom:10px}
+  .lab{grid-template-columns:1fr}
+  .lab .shot{order:-1}
+  .people{grid-template-columns:repeat(2,1fr)}
+}
+@media (max-width:420px){.people{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="hero-grid">
+      <div>
+        <h1>ניסויי מעבדה <span class="l2">לכיתה ט׳</span><span class="by"><svg width="0.9em" height="0.9em" viewBox="0 0 34 34" aria-hidden="true"><path d="M13 4h8M14.5 4v9L6.6 26.4A2.4 2.4 0 0 0 8.7 30h16.6a2.4 2.4 0 0 0 2.1-3.6L19.5 13V4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 22h14l3 5.2a1.6 1.6 0 0 1-1.4 2.3H8.4A1.6 1.6 0 0 1 7 27.2Z" fill="#21A89B"/></svg>אגף מו״פ</span></h1>
+        <p class="lede">ארבעה ניסויים וירטואליים שבהם התלמידים <strong>מודדים, טועים, חוזרים ומסיקים</strong>, כל אחד בעולם משלו. משחקים במשקפי Quest 3 או במחשב.</p>
+      </div>
+      <ul class="worlds" aria-label="ארבעת העולמות">
+        <li><a href="#lab-1"><img src="img/oxygen.jpg" alt="" width="1280" height="720"><span>מאדים</span></a></li>
+        <li><a href="#lab-2"><img src="img/stunt.jpg" alt="" width="1200" height="430"><span>אולפן פעלולים</span></a></li>
+        <li><a href="#lab-3"><img src="img/newton.jpg" alt="" width="1280" height="720"><span>אולם באולינג</span></a></li>
+        <li><a href="#lab-4"><img src="img/evo.jpg" alt="" width="1280" height="720"><span>שמורת טבע</span></a></li>
+      </ul>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="labs" aria-labelledby="labs-h">
+    <div class="wrap">
+      <h2 id="labs-h">הניסויים</h2>
+
+      <article class="lab" id="lab-1" style="--c:var(--mars)">
+        <div>
+          <p class="lab-n"><b>1</b> ניסוי ראשון</p>
+          <h3>מחולל החמצן</h3>
+          <span class="topic">ביולוגיה: אנזימים וטמפרטורה</span>
+          <p>סופת אבק שבתה את מחולל החמצן בבסיס על מאדים. התלמידים בוחרים טמפרטורות, מודדים כמה חמצן משחרר האנזים שבשמרים ומגלים באיזה חום הוא עובד הכי טוב.</p>
+          <p class="where">מחשב או Quest 3, בישיבה.</p>
+          <div class="actions">
+            <a class="btn" href="https://agafmop.github.io/oxygen-lab-vr/">פתיחת הניסוי <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+          </div>
+        </div>
+        <figure class="shot"><a href="https://agafmop.github.io/oxygen-lab-vr/" tabindex="-1" aria-hidden="true"><img src="img/oxygen.jpg" alt="" width="1280" height="720" loading="lazy"></a></figure>
+      </article>
+
+      <article class="lab" id="lab-2" style="--c:var(--stunt)">
+        <div>
+          <p class="lab-n"><b>2</b> ניסוי שני</p>
+          <h3>פעלול אחרון</h3>
+          <span class="topic">פיזיקה: מרחק בלימה, חיכוך וחוקי ניוטון</span>
+          <p>התלמידים הם יועצי הפיזיקה של אולפן פעלולים: מכונית צריכה לעצור בדיוק על שפת הצוק. הם בודקים מהירויות ומשטחים, משרטטים גרף ומחשבים איפה לבלום.</p>
+          <p class="where">מחשב או Quest 3, בישיבה.</p>
+          <div class="actions">
+            <a class="btn" href="https://agafmop.github.io/stunt-lab-vr/">פתיחת הניסוי <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+          </div>
+        </div>
+        <figure class="shot"><a href="https://agafmop.github.io/stunt-lab-vr/" tabindex="-1" aria-hidden="true"><img src="img/stunt.jpg" alt="" width="1200" height="430" loading="lazy"></a></figure>
+      </article>
+
+      <article class="lab" id="lab-3" style="--c:var(--neon)">
+        <div>
+          <p class="lab-n"><b>3</b> ניסוי שלישי</p>
+          <h3>גביע ניוטון</h3>
+          <span class="topic">פיזיקה: שלושת חוקי ניוטון</span>
+          <p>באולינג שהוא מעבדה: עד חמישה תלמידים בכל מסלול, כל הכיתה באותו אולם. זורקים, מודדים מהירות, משווים משטחים ומתחרים בטורניר לפי חוקי ניוטון.</p>
+          <p class="where">משחק כיתתי במחשב או ב־Quest 3, בעמידה. אפשר גם לתרגל לבד עם שחקנים ממוחשבים.</p>
+          <div class="actions">
+            <a class="btn" href="https://agafmop.github.io/newton-cup-vr/">פתיחת הניסוי <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+            <a class="more" href="https://agafmop.github.io/newton-cup-vr/?solo">תרגול לבד</a>
+          </div>
+        </div>
+        <figure class="shot"><a href="https://agafmop.github.io/newton-cup-vr/" tabindex="-1" aria-hidden="true"><img src="img/newton.jpg" alt="" width="1280" height="720" loading="lazy"></a></figure>
+      </article>
+
+      <article class="lab" id="lab-4" style="--c:var(--forest)">
+        <div>
+          <p class="lab-n"><b>4</b> ניסוי רביעי</p>
+          <h3>תעלומת היער הצהוב</h3>
+          <span class="topic">ביולוגיה: גנטיקה וברירה טבעית</span>
+          <p>אחרי הבצורת רואים בשמורה יותר חיפושיות צהובות. התלמידים יוצאים לסיור, עוקבים אחרי חיפושית מסומנת ובודקים במכלים איך הרכב האוכלוסייה משתנה לאורך דורות.</p>
+          <p class="where">מחשב או Quest 3 עם מעקב ידיים, בלי שלטים.</p>
+          <div class="actions">
+            <a class="btn" href="https://agafmop.github.io/evo-park-vr/">פתיחת הניסוי <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+            <a class="more" href="https://agafmop.github.io/evo-park-vr/EVO-Park-Teacher-24.html">דף למורה</a>
+          </div>
+        </div>
+        <figure class="shot"><a href="https://agafmop.github.io/evo-park-vr/" tabindex="-1" aria-hidden="true"><img src="img/evo.jpg" alt="" width="1280" height="720" loading="lazy"></a></figure>
+      </article>
+    </div>
+  </section>
+
+  <section class="team" aria-labelledby="team-h">
+    <div class="wrap">
+      <h2 id="team-h">יצרו את הניסויים</h2>
+      <ul class="people">
+        <li class="person"><p class="name">שלומי נויפלד</p></li>
+        <li class="person"><p class="name">ד״ר אורנית מיימון</p></li>
+        <li class="person"><p class="name">ד״ר איה חוואג׳ה</p></li>
+        <li class="person"><p class="name">רגב טובים</p></li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span>ניסויי מעבדה לכיתה ט׳ - אגף מו״פ</span>
+    <span>הניסויים פועלים בדפדפן. ל־Quest 3 פותחים את הקישור בדפדפן המשקפיים.</span>
+  </div>
+</footer>
+
+</body>
+</html>
