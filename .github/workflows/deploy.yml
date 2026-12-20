@@ -1,0 +1,23 @@
+# Deploys the hub to Vercel (project grade9-labs) on every push to main.
+# Needs one repository secret: VERCEL_TOKEN. Until it exists, the job skips its steps.
+name: Deploy to Vercel
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+concurrency: vercel-production
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: team_bihgATA15LJxqiZoVlbQqhXI
+      VERCEL_PROJECT_ID: prj_y1lbWTwRCjHBdOYMrBwSZQ2THQVn
+    steps:
+      - uses: actions/checkout@v4
+      - name: Skip when no token is set
+        if: env.VERCEL_TOKEN == ''
+        run: echo "VERCEL_TOKEN is not set; skipping the deploy."
+      - name: Deploy to production
+        if: env.VERCEL_TOKEN != ''
+        run: npx --yes vercel@latest deploy --prod --yes --token "$VERCEL_TOKEN"
