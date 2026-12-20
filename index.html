@@ -7,7 +7,13 @@
 <meta name="description" content="ניסויי מעבדה וירטואליים של אגף מו״פ בכימיה, בפיזיקה ובביולוגיה. במחשב ובמשקפי Quest 3.">
 <meta property="og:title" content="StemVrLabs - אגף מו״פ">
 <meta property="og:description" content="ניסויי מעבדה וירטואליים בכימיה, בפיזיקה ובביולוגיה, במחשב ובמשקפי Quest 3.">
-<meta property="og:image" content="https://stemvrlabs.vercel.app/img/evo.jpg">
+<meta property="og:image" content="https://stemvrlabs.vercel.app/img/og.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="StemVrLabs: ארבעת עולמות הניסויים">
+<meta property="og:url" content="https://stemvrlabs.vercel.app/">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
 <meta property="og:locale" content="he_IL">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -58,8 +64,8 @@ h1 .by{display:flex;align-items:center;gap:.25em;font-size:.42em;line-height:1.1
 /* the school subject, hung under each window like a specimen tag */
 .worlds .subj{position:relative;margin:0;padding-top:18px;text-align:center;font:700 clamp(1.9rem,2.7vw,2.6rem)/1 var(--display);letter-spacing:.01em;color:var(--subj)}
 .worlds .subj::before{content:"";position:absolute;top:0;left:50%;width:2px;height:12px;background:currentColor;opacity:.55}
-.worlds li:nth-child(1) img{object-position:27% 50%}
-.worlds li:nth-child(2) img{object-position:57% 50%}
+.worlds li:nth-child(1) img{object-position:24% 50%}
+.worlds li:nth-child(2) img{object-position:29% 50%}
 .worlds li:nth-child(3) img{object-position:50% 50%}
 .worlds li:nth-child(4) img{object-position:46% 50%}
 @media (prefers-reduced-motion:no-preference){
@@ -132,7 +138,7 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 2
     </div>
     <ul class="worlds" aria-label="ארבעת הניסויים">
       <li style="--c:var(--mars)"><a href="#lab-1"><img src="img/oxygen.jpg" alt="" width="1280" height="720"><span class="cap"><b>מחולל החמצן</b><small>בסיס על מאדים</small></span></a><p class="subj">כימיה</p></li>
-      <li style="--c:var(--stunt)"><a href="#lab-2"><img src="img/stunt.jpg" alt="" width="1200" height="430"><span class="cap"><b>פעלול אחרון</b><small>אולפן פעלולים במדבר</small></span></a><p class="subj">פיזיקה</p></li>
+      <li style="--c:var(--stunt)"><a href="#lab-2"><img src="img/stunt.jpg" alt="" width="1280" height="720"><span class="cap"><b>פעלול אחרון</b><small>אולפן פעלולים במדבר</small></span></a><p class="subj">פיזיקה</p></li>
       <li class="is-locked" style="--c:var(--neon)"><a href="#lab-3"><img src="img/newton.jpg" alt="" width="1280" height="720"><span class="cap"><b>גביע ניוטון</b><small>אולם באולינג</small><span class="lock-note"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.2" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>נעול לעת עתה</span></span></a><p class="subj">פיזיקה</p></li>
       <li style="--c:var(--forest)"><a href="#lab-4"><img src="img/evo.jpg" alt="" width="1280" height="720"><span class="cap"><b>תעלומת היער הצהוב</b><small>שמורת טבע</small></span></a><p class="subj">ביולוגיה</p></li>
     </ul>
@@ -169,7 +175,7 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 2
             <a class="btn" href="https://agafmop.github.io/stunt-lab-vr/">פתיחת הניסוי <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
           </div>
         </div>
-        <figure class="shot"><a href="https://agafmop.github.io/stunt-lab-vr/" tabindex="-1" aria-hidden="true"><img src="img/stunt.jpg" alt="" width="1200" height="430" loading="lazy"></a></figure>
+        <figure class="shot"><a href="https://agafmop.github.io/stunt-lab-vr/" tabindex="-1" aria-hidden="true"><img src="img/stunt.jpg" alt="" width="1280" height="720" loading="lazy"></a></figure>
       </article>
 
       <article class="lab" id="lab-3" style="--c:var(--neon)">
