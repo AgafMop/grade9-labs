@@ -23,7 +23,8 @@ These are not worksheets or simulations with sliders: each lab is a complete, ar
 
 ## Capabilities and Constraints
 - Static HTML/CSS, deployed on Vercel (project grade9-labs); repo AgafMop/grade9-labs.
-- Title is fixed: "ניסויי מעבדה לכיתה ט׳ - אגף מו״פ".
+- Site name is fixed: "StemVrLabs" (no grade level; the site will grow beyond grade 9). Subtitle: "אגף מו״פ, מינהל חדשנות וטכנולוגיה".
+- Each hero window carries its school subject below it (כימיה / פיזיקה / ביולוגיה) in ink-blue #2D4F86.
 - Credits line is required: שלומי נויפלד, ד״ר אורנית מיימון, ד״ר איה חוואג׳ה, רגב טובים.
 - Open decision: a later section with the creators' photos and content (assets not yet provided).
 
