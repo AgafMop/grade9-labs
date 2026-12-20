@@ -84,6 +84,12 @@ h1 .by{display:flex;align-items:center;gap:.25em;font-size:.42em;line-height:1.1
 .shot a:hover img{transform:scale(1.025)}
 .shot::after{content:"";position:absolute;inset:auto 0 0;height:5px;background:var(--c)}
 
+/* locked experiment */
+.is-locked img{filter:grayscale(.7) brightness(.9)}
+.locked{display:inline-flex;align-items:center;gap:10px;padding:11px 22px;border-radius:999px;border:2px dashed color-mix(in srgb,var(--c) 45%,var(--ink));color:color-mix(in srgb,var(--c) 45%,var(--ink));font-weight:700}
+.lock-badge{position:absolute;top:14px;right:14px;z-index:2;display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;background:rgba(20,39,44,.82);color:#fff;font-weight:700;font-size:.95rem}
+.worlds .cap .lock-note{display:inline-flex;align-items:center;gap:6px;margin-top:8px;padding:3px 10px;border-radius:999px;background:rgba(255,255,255,.18);font-size:.85rem;font-weight:700}
+
 /* ---------- team ---------- */
 .team{padding-block:clamp(48px,7vw,96px);background:var(--paper);border-top:1px solid var(--line)}
 .people{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(16px,2.5vw,32px)}
@@ -112,13 +118,13 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 2
 <header class="hero">
   <div class="wrap">
     <div class="hero-top">
-      <h1>ניסויי מעבדה לכיתה ט׳<span class="by"><svg width="0.9em" height="0.9em" viewBox="0 0 34 34" aria-hidden="true"><path d="M13 4h8M14.5 4v9L6.6 26.4A2.4 2.4 0 0 0 8.7 30h16.6a2.4 2.4 0 0 0 2.1-3.6L19.5 13V4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 22h14l3 5.2a1.6 1.6 0 0 1-1.4 2.3H8.4A1.6 1.6 0 0 1 7 27.2Z" fill="#21A89B"/></svg>אגף מו״פ</span></h1>
+      <h1>ניסויי מעבדה לכיתה ט׳<span class="by"><svg width="0.9em" height="0.9em" viewBox="0 0 34 34" aria-hidden="true"><path d="M13 4h8M14.5 4v9L6.6 26.4A2.4 2.4 0 0 0 8.7 30h16.6a2.4 2.4 0 0 0 2.1-3.6L19.5 13V4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 22h14l3 5.2a1.6 1.6 0 0 1-1.4 2.3H8.4A1.6 1.6 0 0 1 7 27.2Z" fill="#21A89B"/></svg>אגף מו״פ, מינהל חדשנות וטכנולוגיה</span></h1>
       <p class="lede">ארבעה ניסויים וירטואליים שבהם התלמידים <strong>מודדים, טועים, חוזרים ומסיקים</strong>, כל אחד בעולם משלו. משחקים במשקפי Quest 3 או במחשב.</p>
     </div>
     <ul class="worlds" aria-label="ארבעת הניסויים">
       <li style="--c:var(--mars)"><a href="#lab-1"><img src="img/oxygen.jpg" alt="" width="1280" height="720"><span class="cap"><b>מחולל החמצן</b><small>בסיס על מאדים</small></span></a></li>
       <li style="--c:var(--stunt)"><a href="#lab-2"><img src="img/stunt.jpg" alt="" width="1200" height="430"><span class="cap"><b>פעלול אחרון</b><small>אולפן פעלולים במדבר</small></span></a></li>
-      <li style="--c:var(--neon)"><a href="#lab-3"><img src="img/newton.jpg" alt="" width="1280" height="720"><span class="cap"><b>גביע ניוטון</b><small>אולם באולינג</small></span></a></li>
+      <li class="is-locked" style="--c:var(--neon)"><a href="#lab-3"><img src="img/newton.jpg" alt="" width="1280" height="720"><span class="cap"><b>גביע ניוטון</b><small>אולם באולינג</small><span class="lock-note"><svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.2" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>נעול לעת עתה</span></span></a></li>
       <li style="--c:var(--forest)"><a href="#lab-4"><img src="img/evo.jpg" alt="" width="1280" height="720"><span class="cap"><b>תעלומת היער הצהוב</b><small>שמורת טבע</small></span></a></li>
     </ul>
   </div>
@@ -163,13 +169,12 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 2
           <h3>גביע ניוטון</h3>
           <span class="topic">פיזיקה: שלושת חוקי ניוטון</span>
           <p>באולינג שהוא מעבדה: עד חמישה תלמידים בכל מסלול, כל הכיתה באותו אולם. זורקים, מודדים מהירות, משווים משטחים ומתחרים בטורניר לפי חוקי ניוטון.</p>
-          <p class="where">מחשב או Quest 3, בעמידה. הכפתור פותח משחק לבד עם שחקנים ממוחשבים. במשחק הכיתתי כל הכיתה נכנסת יחד למסלולים משותפים.</p>
+          <p class="where">מחשב או Quest 3, בעמידה.</p>
           <div class="actions">
-            <a class="btn" href="https://agafmop.github.io/newton-cup-vr/?solo">פתיחת הניסוי <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
-            <a class="more" href="https://agafmop.github.io/newton-cup-vr/">משחק כיתתי</a>
+            <span class="locked"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.2" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>נעול לעת עתה</span>
           </div>
         </div>
-        <figure class="shot"><a href="https://agafmop.github.io/newton-cup-vr/?solo" tabindex="-1" aria-hidden="true"><img src="img/newton.jpg" alt="" width="1280" height="720" loading="lazy"></a></figure>
+        <figure class="shot is-locked"><span class="lock-badge"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2.2" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>נעול לעת עתה</span><img src="img/newton.jpg" alt="" width="1280" height="720" loading="lazy"></figure>
       </article>
 
       <article class="lab" id="lab-4" style="--c:var(--forest)">
