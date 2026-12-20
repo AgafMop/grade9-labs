@@ -14,7 +14,7 @@ jobs:
       VERCEL_ORG_ID: team_bihgATA15LJxqiZoVlbQqhXI
       VERCEL_PROJECT_ID: prj_y1lbWTwRCjHBdOYMrBwSZQ2THQVn
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Skip when no token is set
         if: env.VERCEL_TOKEN == ''
         run: echo "VERCEL_TOKEN is not set; skipping the deploy."
