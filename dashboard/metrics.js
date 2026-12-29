@@ -71,6 +71,10 @@ window.Metrics = (() => {
   }
   const WHY = { help: { label: 'עזרה', text: 'בקשת עזרה', color: COLORS.bad }, left: { label: 'ניתוק', text: 'יציאה באמצע', color: '#8496A9' }, stuck: { label: 'בירור', text: 'בלי התקדמות', color: COLORS.go } };
 
+  /** The five smileys at the end of each lab (the same words and colours as connect/smileys.js). */
+  const MOODS = [['לא מרוצה בכלל', '#D8402F'], ['לא מרוצה', '#F0853A'], ['בסדר', '#F7C63A'], ['מרוצה', '#9CCB3B'], ['מרוצה מאוד', '#2FA856']].map(([label, color], i) => ({ v: i + 1, label, color }));
+  const mean = l => l.reduce((a, b) => a + b, 0) / l.length, one = v => v.toFixed(1);
+
   const T = {
     W01: { section: 'core', title: 'התקדמות הכיתה', q: 'כמה תלמידים נמצאים בכל מצב?', rule: 'כל תלמיד נספר פעם אחת. ״לא סיימו״ הם מי שהתחילו והתנתקו לפני הסוף.',
       of(c) { const g = k => c.list.filter(x => x.status === k), K = ['done', 'go', 'new', 'left'];
@@ -125,8 +129,13 @@ window.Metrics = (() => {
     W11: { section: 'long', title: 'תכנון מול ביצוע', q: 'אילו ניסויים הכיתה כבר עשתה?', rule: 'ניסוי נחשב שהתקיים אם לפחות תלמיד אחד השתתף בו.',
       of(c) { const did = IDS.filter(l => c.list.some(x => x.s.labs?.[l])), live = did.filter(l => c.list.some(x => x.s.lab === l && x.s.labs[l] && !x.s.labs[l].done && c.now - x.s.seen < AWAY)), held = did.filter(l => !live.includes(l));
         return { sub: 'ארבעת הניסויים של הכיתה', foot: `${did.length} מתוך ${IDS.length} ניסויים`, ...parts([['התקיימו', held, COLORS.done], ['פעיל עכשיו', live, COLORS.go], ['עוד לא', IDS.length - did.length, COLORS.idle]], 'התקיימו'), who: did.map(l => [LABS[l].title, ids(c.list.filter(x => x.s.labs?.[l]))]) }; } },
+    mood: { code: 'W19', section: 'long', title: 'חוויית התלמידים', q: 'איך הייתה החוויה בניסוי?', rule: 'בסוף הניסוי כל תלמיד נוגע באחד מחמישה סמיילים, לפני שרואים את הניקוד. הדירוג מוצג לכל הכיתה יחד, בלי שמות, כדי שיענו בכנות.',
+      of(c) { const l = c.part.map(x => x.L.mood).filter(v => v >= 1 && v <= 5);
+        return { sub: 'הסמיילי שנגעו בו בסוף הניסוי', foot: l.length ? `ממוצע ${one(mean(l))} מתוך 5 · ${plural(l.length, 'דירוג אחד', 'דירוגים')}` : 'עוד אין דירוגים', kind: 'moods',
+          data: { n: l.length, mean: l.length ? mean(l) : null, faces: MOODS.map(m => ({ ...m, n: l.filter(v => v === m.v).length })),
+            labs: IDS.map(i => { const r = c.list.map(x => x.s.labs?.[i]?.mood).filter(v => v >= 1 && v <= 5); return { label: LABS[i].title, mean: r.length ? mean(r) : null, n: r.length }; }) }, who: [] }; } },
     W12: { section: 'long', title: 'מגמות במיומנויות חקר', q: 'האם יותר תלמידים מגיעים למסקנה מניסוי לניסוי?', rule: 'תלמידים שרשמו מסקנה, מתוך מי שהשתתפו בניסוי. הניסויים שונים זה מזה, ולכן המגמה תיאורית בלבד.',
-      of(c) { const d = across(c, L => L.found), l = d.filter(v => v.value != null).at(-1); return { sub: 'הגיעו למסקנה, מתוך המשתתפים', foot: l ? `${l.value} מתוך ${l.total} בניסוי האחרון שהסתיים` : 'עוד לא הסתיים ניסוי', kind: 'series', data: d, who: [] }; } },
+      of(c) { const d = across(c, L => L.found), l = d.filter(v => v.value != null).at(-1); return { sub: 'הגיעו למסקנה, מתוך המשתתפים', foot: l ? `${l.value} מתוך ${l.total} בניסוי האחרון` : 'עוד לא הסתיים ניסוי', kind: 'series', data: d, who: [] }; } },
     W13: { section: 'long', title: 'עצמאות והשתתפות', q: 'כמה תלמידים משתתפים בכל ניסוי?', rule: 'משתתפים מתוך כל התלמידים שבכיתה. ניסוי שעוד לא התקיים מסומן כחסר.',
       of(c) { const d = across(c, () => true, true), l = d.filter(v => v.value != null).at(-1); return { sub: 'משתתפים מתוך כל הכיתה', foot: l ? `${l.value} מתוך ${l.total} בניסוי האחרון` : 'עוד אין נתונים', kind: 'series', view: 'columns', data: d, who: IDS.map(i => [`לא השתתפו: ${LABS[i].title}`, c.list.some(x => x.s.labs?.[i]) ? ids(c.list.filter(x => !x.s.labs?.[i])) : []]) }; } },
     W14: { section: 'long', title: 'תיק חקר לתלמיד', q: 'מה התלמיד עשה ומצא בכל ניסוי?', rule: 'תיק לפי תלמיד וניסוי, בלי דירוג.', student: true,
@@ -138,5 +147,5 @@ window.Metrics = (() => {
     W18: { section: 'long', title: 'התפתחות הבנה אפיסטמית', q: 'האם יותר תלמידים עוברים את כל הדרך מהשערה, דרך מדידה, למסקנה?', rule: 'תלמידים שיש להם השערה, מדידות ומסקנה, מתוך המשתתפים. זו ראיה לתהליך. רמת ההבנה עצמה דורשת מחוון והערכת מורה.',
       of(c) { const d = across(c, chain), l = d.filter(v => v.value != null).at(-1); return { sub: 'השערה, מדידה ומסקנה באותו ניסוי', foot: l ? `${l.value} מתוך ${l.total} בניסוי האחרון שהסתיים` : 'עוד לא הסתיים ניסוי', kind: 'series', view: 'area', data: d, who: [] }; } },
   };
-  return { meeting, standing, T, view, care, STATUS, WHY, COLORS, IDS, mins, plural, values };
+  return { meeting, standing, T, view, care, STATUS, WHY, MOODS, COLORS, IDS, mins, plural, values };
 })();

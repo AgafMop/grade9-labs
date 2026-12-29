@@ -97,7 +97,7 @@ window.ClassStore = (() => {
       if (L.step === HYP_AT[l]) { const [h, p] = R() < .5 ? HYP[l][0] : pick(HYP[l]); L.hyp = h; L.pick = p; note(s, l, 'hyp', h, t); }
       if (L.step === FOUND[l][0] && R() < .93) L.found = FOUND[l][1];
       const b = Object.values(M.badges); if (b.length && R() < .3) { const x = pick(b); if (!L.badges.includes(x)) { L.badges.push(x); note(s, l, 'badge', x, t); } }
-      if (L.step === M.steps.length - 1) { L.done = true; L.doneAt = t; if (M.max) L.stars = 1 + Math.floor(R() * 3); note(s, l, 'done', '', t); }
+      if (L.step === M.steps.length - 1) { L.done = true; L.doneAt = t; if (R() < .9) L.mood = pick([5, 5, 5, 5, 4, 4, 4, 4, 4, 3, 3, 2, R() < .5 ? 1 : 3]); if (M.max) L.stars = 1 + Math.floor(R() * 3); note(s, l, 'done', '', t); }
     }
     /** Each student has a pace: minutes for the whole lab. */
     const gap = (s, l) => s.pace * min / (LABS[l].steps.length - 1) * (.6 + R() * .8);

@@ -1,6 +1,6 @@
 // How a tile's numbers are drawn. Each kind of data has three or four displays; the teacher picks one from the tile's menu.
 window.Charts = (() => {
-  const { STATUS, WHY, mins } = window.Metrics, LABS = window.STEMVR_LABS;
+  const { STATUS, WHY, MOODS, mins } = window.Metrics, LABS = window.STEMVR_LABS;
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
   const VIEWS = {
     parts: [['donut', 'טבעת'], ['gauge', 'מד חצי עגול'], ['columns', 'עמודות'], ['stack', 'פס מצטבר']],
@@ -10,6 +10,7 @@ window.Charts = (() => {
     care: [['queue', 'סיכום ותור'], ['list', 'רשימה מתועדפת'], ['bars', 'פסים'], ['heat', 'מפת חום לפי שלב']],
     journey: [['stations', 'ציר תחנות'], ['time', 'פס זמן יחסי'], ['stairs', 'גרף מדרגות'], ['bars', 'פסים צפים']],
     scatter: [['dots', 'נקודות וממוצע'], ['columns', 'ממוצע בעמודות'], ['range', 'טווח וממוצע'], ['table', 'טבלה']],
+    moods: [['faces', 'סמיילים'], ['bars', 'פסים'], ['average', 'ממוצע'], ['labs', 'לפי ניסוי']],
     folder: [['cards', 'כרטיסים'], ['words', 'השערה ומסקנה'], ['table', 'טבלה']],
     blocks: [['blocks', 'קוביות'], ['bars', 'פסים'], ['columns', 'התפלגות'], ['table', 'טבלה']],
   };
@@ -119,6 +120,19 @@ window.Charts = (() => {
     return `<svg class="overview-plot" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(m.sub)}">${ticks.map(v => `<path d="M40 ${Y(v)}H${W - 14}" stroke="#DCE7ED"/><text x="33" y="${Y(v) + 4}" text-anchor="end">${f(v)}</text>`).join('')}${marks}${S.length ? `<polyline points="${S.map(s => `${X(s.x)},${Y(s.mean)}`).join(' ')}" fill="none" stroke="#193B50" stroke-width="2"/>${S.map(s => `<circle cx="${X(s.x)}" cy="${Y(s.mean)}" r="4" fill="#193B50" stroke="#fff" stroke-width="1.5"/><text x="${X(s.x)}" y="${H - 20}" text-anchor="middle">${s.x}</text>`).join('')}<text class="big" x="${X(best.x)}" y="${Y(best.hi) - 8}" text-anchor="middle">${f(best.mean)}</text>` : ''}<text x="${W - 14}" y="${H - 3}" text-anchor="end" direction="rtl" style="text-anchor:start">${esc(xt)}</text><text x="8" y="11" style="text-anchor:end" direction="rtl">${esc(yt)}</text></svg>`;
   }
 
-  const DRAW = { parts, rows, series, students, care, journey, folder, blocks, scatter };
+  // ---------------------------------------------------------------- the smileys at the end of the lab
+  const MOUTH = ['M15 33Q24 24 33 33', 'M16 32Q24 27 32 32', 'M16 31H32', 'M15 28Q24 36 33 28', 'M13 27H35Q33 38 24 38T13 27Z'];
+  /** One smiley, 1 to 5, as in the labs. */
+  const smiley = (v, cls = '') => `<svg class="mood ${cls}" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="${MOODS[v - 1].color}"/><g fill="none" stroke="#1C2733" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round">${v === 5 ? '<path d="M16.5 23l-5-5a2.9 2.9 0 0 1 5-3 2.9 2.9 0 0 1 5 3zM31.5 23l-5-5a2.9 2.9 0 0 1 5-3 2.9 2.9 0 0 1 5 3z" fill="#D8203A" stroke="none"/>' : '<path d="M17 19v2M31 19v2" stroke-width="4.6"/>'}${v === 1 ? '<path d="M12.5 12.5l7 3M35.5 12.5l-7 3"/>' : ''}<path d="${MOUTH[v - 1]}"${v === 5 ? ' fill="#fff" stroke-width="2.2"' : ''}/></g></svg>`;
+  function moods(m, view) {
+    const { n, mean, faces, labs } = m.data, top = Math.max(1, ...faces.map(f => f.n)), f1 = v => v.toFixed(1);
+    if (view === 'labs') return labs.some(l => l.n) ? `<div class="overview-moods" style="--count:${labs.length}">${labs.map(l => `<div class="${l.n ? '' : 'nil'}">${l.n ? smiley(Math.round(l.mean)) : '<i></i>'}<b>${l.n ? f1(l.mean) : '–'}</b><small>${esc(l.label)}</small></div>`).join('')}</div>` : none('הדירוגים יופיעו כאן כשתלמידים יסיימו ניסוי.');
+    if (!n) return none('הדירוגים יופיעו כאן כשתלמידים יסיימו את הניסוי.');
+    if (view === 'bars') return faces.map(f => `<div class="overview-row mood-row"><span>${smiley(f.v)}${esc(f.label)}</span><div class="overview-track" aria-hidden="true"><span style="width:${pct(f.n, top)}%;background:${f.color}"></span></div><bdi>${f.n}</bdi></div>`).join('');
+    if (view === 'average') return `<div class="overview-mood-mean">${smiley(Math.round(mean), 'big')}<p><b>${f1(mean)}</b> מתוך 5<small>${esc(faces[Math.round(mean) - 1].label)}</small></p></div>`;
+    return `<div class="overview-moods" style="--count:5">${faces.map(f => `<div class="${f.n ? '' : 'nil'}" title="${esc(f.label)}"><span class="plot" aria-hidden="true"><i style="height:${pct(f.n, top)}%;background:${f.color}"></i></span>${smiley(f.v)}<b>${f.n}</b><span class="sr">${esc(f.label)}</span></div>`).join('')}</div>`;
+  }
+
+  const DRAW = { moods, parts, rows, series, students, care, journey, folder, blocks, scatter };
   return { VIEWS, esc, chip, draw: (m, view, c) => { const V = VIEWS[m.kind]; return DRAW[m.kind](m, V.some(v => v[0] === view) ? view : m.view || V[0][0], c); }, scatter };
 })();

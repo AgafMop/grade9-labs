@@ -188,6 +188,14 @@ select{min-height:44px;padding:6px 10px;border:1px solid var(--border);border-ra
 
 .overview-tile:has(.sub select) .overview-content{gap:clamp(3px,.8dvh,10px);padding-block:clamp(3px,1dvh,14px)}
 
+/* the smileys at the end of the lab */
+.overview-moods{display:grid;grid-template-columns:repeat(var(--count),minmax(0,1fr));gap:6px;justify-items:center;align-items:end;width:100%;max-width:520px;margin:auto}
+.overview-moods>div{display:grid;justify-items:center;gap:5px;width:100%;text-align:center}.overview-moods .mood{width:clamp(24px,2.3vw,36px)}.overview-moods b{font-size:var(--t,15px);font-weight:600}.overview-moods small{font-size:var(--s,14px);line-height:1.2;color:var(--muted)}
+.overview-moods .plot{display:flex;align-items:flex-end;height:clamp(24px,7dvh,72px)}.overview-moods .plot i{width:8px;min-height:2px;border-radius:4px}
+.overview-moods .nil .mood{opacity:.35}.overview-moods .nil b{color:var(--muted);font-weight:500}.overview-moods .nil>i{width:clamp(24px,2.3vw,36px);aspect-ratio:1;border:1.5px dashed #b9c8d3;border-radius:50%}
+.overview-row.mood-row>span{display:flex;align-items:center;gap:8px}.mood-row .mood{width:18px;flex:none}
+.overview-mood-mean{display:flex;align-items:center;justify-content:center;gap:18px}.overview-mood-mean .mood{width:clamp(56px,5.2vw,84px)}.overview-mood-mean p{margin:0;color:var(--muted);font-size:var(--t,15px)}.overview-mood-mean b{font-size:26px;font-weight:600;color:var(--ink)}.overview-mood-mean small{display:block;font-size:var(--s,14px)}
+
 /* a tile's menu */
 .tile-menu{position:fixed;z-index:30;width:min(370px,calc(100vw - 20px));padding:14px;background:#fff;border:1px solid var(--border);border-radius:16px;box-shadow:0 18px 50px rgba(20,50,70,.22)}
 .tile-menu h4{font-size:16px;margin-bottom:9px}.views{display:grid;grid-template-columns:1fr 1fr;gap:8px}

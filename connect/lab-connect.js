@@ -116,6 +116,8 @@
     if (!L.hyp && s.hyp) note('hyp', s.hyp);
     const O = base.O + count.over - base.over; if (O > L.over) note('over');
     if (s.done && !L.done) { L.doneAt = now(); note('done'); }
+    const mood = window.labMood;                  // the smiley touched at the end of the lab, 1 to 5
+    if (mood?.v && L.mood !== mood.v) L.mood = mood.v;
     Object.assign(L, { done: !!s.done || !!L.done, score: s.score ?? 0, stars: s.stars ?? L.stars ?? null, badges: names,
       hyp: s.hyp ? cut(s.hyp) : L.hyp ?? null, pick: s.pick ?? L.pick ?? null, found: s.found ? cut(s.found) : L.found ?? null,
       data: s.data?.length ? s.data : L.data ?? null, right: base.R + count.right - base.right, wrong: base.W + count.wrong - base.wrong, over: O });

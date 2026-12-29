@@ -32,7 +32,7 @@
   // ---------------------------------------------------------------- workspaces: which tiles, in what order, how wide, in which display
   const SECTIONS = { core: ['ליבה', 'ליבת המפגש הפעיל', 'מה צריך כאן ועכשיו'], deep: ['העמקה', 'העמקה לפי צורך', 'מה עומד מאחורי הנתונים'], long: ['מעקב שוטף', 'מעקב שוטף', 'מה משתנה מניסוי לניסוי'] };
   const PRESETS = [
-    { id: 'all', name: 'כל המדדים', core: 'W01 W02 W03 W05 W04 W09 W17', deep: 'journey data hyp W06 W07 W08 W10', long: 'W11 W12 W13 W14 W16 W18' },
+    { id: 'all', name: 'כל המדדים', core: 'W01 W02 W03 W05 W04 W09 W17', deep: 'journey data hyp W06 W07 W08 W10', long: 'mood W11 W12 W13 W14 W16 W18' },
     { id: 'intervention', name: 'ניהול מפגש', core: 'W01 W02 W03 W05 W04', deep: 'journey W08', long: 'W11 W16' },
     { id: 'measure', name: 'מדידות ותוצאות', core: 'W01 W03 W04 W09', deep: 'data:2 hyp W07 W10', long: 'W12 W18' },
     { id: 'inquiry', name: 'חקר פתוח ועצמאות', core: 'W02 W03 W09 W17', deep: 'journey hyp data W07 W08', long: 'W12 W14 W18' },
