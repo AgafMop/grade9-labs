@@ -55,7 +55,7 @@ window.Charts = (() => {
   }
 
   // ---------------------------------------------------------------- the students
-  const chip = (x, text) => { const p = STATUS[x.status]; return `<button type="button" class="overview-student${x.s.help ? ' hand' : ''}" data-open="${esc(x.id)}" style="--overview-color:${p.ink};--overview-fill:${p.fill}" title="${esc(x.name)} · ${esc(p.one)}">${text ?? `<span>${esc(x.name)}</span>${x.status === 'go' && !x.s.help ? '<i class="half" aria-hidden="true"></i>' : `<i aria-hidden="true">${x.s.help ? '!' : p.mark}</i>`}<span class="sr">${p.one}</span>`}</button>`; };
+  const chip = (x, text) => { const p = STATUS[x.status]; return `<button type="button" class="overview-student${x.hand ? ' hand' : ''}" data-open="${esc(x.id)}" style="--overview-color:${p.ink};--overview-fill:${p.fill}" title="${esc(x.name)} · ${esc(p.one)}">${text ?? `<span>${esc(x.name)}</span>${x.status === 'go' && !x.hand ? '<i class="half" aria-hidden="true"></i>' : `<i aria-hidden="true">${x.hand ? '!' : p.mark}</i>`}<span class="sr">${p.one}</span>`}</button>`; };
   function students(m, view, c) {
     const d = m.data, last = c.M.steps.length - 1; if (!d.length) return none('כאן יופיעו התלמידים שיירשמו.');
     const at = x => x.L ? x.L.done ? 'הושלם' : c.M.steps[x.step]?.[2] || c.M.steps[x.step]?.[1] : 'טרם התחלה';

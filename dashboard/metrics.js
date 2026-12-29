@@ -38,7 +38,7 @@ window.Metrics = (() => {
       const status = !L ? 'new' : L.done ? 'done' : here ? 'go' : 'left';
       return { id, s, L, name: label[id], here, status, step: L?.step ?? -1, phase: L ? M.phases.findIndex(p => L.step <= p[2]) : -1,
         data: values(L?.data).map(values), log: values(s.log).filter(e => e.lab === lab && e.t >= S.fresh),
-        idle: status === 'go' ? now - Math.max(L.act || 0, L.at || 0) : 0 };
+        hand: !!s.help && s.lab === lab, idle: status === 'go' ? now - Math.max(L.act || 0, L.at || 0) : 0 };
     });
     const part = list.filter(x => x.L), start = S.start ?? (part.length ? Math.min(...part.map(x => x.L.t0)) : now);
     return { lab, M, now, waitMin, list, part, start, end: S.end, root };
