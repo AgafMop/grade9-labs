@@ -4,7 +4,7 @@
 // `phases` = the inquiry phases the dashboard counts by: name, first step, last step. `teaser` = a video to offer on the first page.
 window.STEMVR_LABS = {
   oxygen: {
-    n: 1, title: 'מחולל החמצן', subject: 'כימיה', color: '#E4572E', img: '/img/hd/oxygen', focus: '26%',
+    n: 1, title: 'מחולל החמצן', subject: 'כימיה', color: '#E4572E', img: '/img/hd/oxygen', teaser: '/teasers/oxygen.mp4', focus: '26%',
     url: 'https://agafmop.github.io/oxygen-lab-vr/',
     ask: 'באיזו טמפרטורה נוצר הכי הרבה חמצן?', repeats: true,
     phases: [['הכנה', 0, 0], ['השערה', 1, 1], ['מדידה', 2, 3], ['ניתוח', 4, 4], ['יישום ומסקנה', 5, 7]],
@@ -18,7 +18,7 @@ window.STEMVR_LABS = {
       o2Keepers: 'שומרי חמצן', stormCalm: 'קור רוח בסערה', lifeScience: 'מדע בחיים' },
   },
   stunt: {
-    n: 2, title: 'פעלול אחרון', subject: 'פיזיקה', color: '#E5A100', img: '/img/hd/stunt', focus: '40%',
+    n: 2, title: 'פעלול אחרון', subject: 'פיזיקה', color: '#E5A100', img: '/img/hd/stunt', teaser: '/teasers/stunt.mp4', focus: '40%',
     url: 'https://agafmop.github.io/stunt-lab-vr/',
     ask: 'מה קורה למרחק הבלימה כשנוסעים מהר יותר?', repeats: true,
     phases: [['היכרות וחוקי ניוטון', 0, 6], ['תכנון והשערה', 7, 7], ['מדידה', 8, 8], ['ניתוח', 9, 10], ['יישום ומסקנה', 11, 13]],
@@ -32,7 +32,7 @@ window.STEMVR_LABS = {
     badges: {},
   },
   newton: {
-    n: 3, title: 'גביע ניוטון', subject: 'פיזיקה', color: '#6D4BD8', img: '/img/hd/newton', focus: '54%',
+    n: 3, title: 'גביע ניוטון', subject: 'פיזיקה', color: '#6D4BD8', img: '/img/hd/newton', teaser: '/teasers/newton.mp4', focus: '54%',
     url: 'https://agafmop.github.io/newton-cup-vr/',
     ask: 'אותה דחיפה, כדור כבד יותר. מה יקרה למהירות?', repeats: true, query: 'solo', resumes: false,
     phases: [['כניסה וחימום', 0, 1], ['מעבדה 1', 2, 2], ['מעבדה 2', 3, 3], ['מעבדה 3', 4, 4], ['יישום וסיכום', 5, 7]],
@@ -44,7 +44,7 @@ window.STEMVR_LABS = {
     badges: { 'fair-judge': 'שופט/ת הוגן/ת', physicist: 'פיזיקאי/ת', astronaut: 'אסטרונאוט/ית' },
   },
   evo: {
-    n: 4, title: 'תעלומת היער הצהוב', subject: 'ביולוגיה', color: '#1F9D63', img: '/img/hd/evo', focus: '49%',
+    n: 4, title: 'תעלומת היער הצהוב', subject: 'ביולוגיה', color: '#1F9D63', img: '/img/hd/evo', teaser: '/teasers/evo.mp4', focus: '49%',
     url: 'https://agafmop.github.io/evo-park-vr/',
     ask: 'מי נשאר ביער כשהסביבה משתנה, ולמה?', repeats: false,
     phases: [['תצפית בשטח', 0, 2], ['השערה', 3, 3], ['ניסוי: בצורת', 4, 4], ['ניסויי המשך', 5, 6], ['המלצה וסיום', 7, 8]],

@@ -180,7 +180,7 @@ dialog[open]{display:flex;flex-direction:column}dialog::backdrop{background:rgba
 .db section{display:grid;gap:12px;padding-bottom:16px;border-bottom:1px solid var(--border)}.db dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}.db dl div{padding:9px 12px;border-radius:10px;background:#f3f7fa}.db dt{font-size:15px;color:var(--muted)}.db dd{font-weight:700;font-size:18px}
 .say{padding:10px 14px;border-radius:10px;background:#f3f7fa}.say b{display:block;font-size:15px;color:var(--muted);font-weight:500}
 .db form{display:flex;gap:8px}.db form input{flex:1;min-width:0}.wait input{width:78px;margin-inline:6px}.checks{display:grid;gap:4px}.checks label{display:flex;gap:10px;align-items:center;min-height:44px;font-size:18px}.checks input{width:22px;height:22px;min-height:0;accent-color:#226a9b}
-#film{width:min(1180px,calc(100vw - 24px));background:#000;overflow:visible}#film video{display:block;width:100%;max-height:calc(100dvh - 60px);border-radius:20px}#film .icon{position:absolute;top:12px;left:12px}
+#film{width:min(1180px,calc(100vw - 24px));background:#000;overflow:visible}#film video{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;max-height:calc(100dvh - 60px);border-radius:20px}#film .icon{position:absolute;top:12px;left:12px}
 #toast{position:fixed;z-index:50;inset:auto auto 22px 50%;transform:translate(-50%,20px);padding:12px 22px;border-radius:12px;background:var(--deep);color:#fff;opacity:0;pointer-events:none;transition:.25s}#toast.on{opacity:1;transform:translate(-50%,0)}
 #report{display:none}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}

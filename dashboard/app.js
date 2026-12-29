@@ -262,7 +262,7 @@
     if (!b) return;
     if ('close' in d) b.closest('dialog').close();
     else if (d.go) go(d.go);
-    else if (d.film) { const f = $('#film'); f.innerHTML = `<video src="${LABS[d.film].teaser}" poster="${LABS[d.film].img}-1600.webp" controls autoplay playsinline></video><button type="button" class="icon" data-close aria-label="סגירה">${ICON.x}</button>`; f.showModal(); }
+    else if (d.film) { const f = $('#film'); f.innerHTML = `<video src="${LABS[d.film].teaser}" poster="${LABS[d.film].teaser.replace('.mp4', '.jpg')}" aria-label="טיזר: ${esc(LABS[d.film].title)}" controls autoplay playsinline></video><button type="button" class="icon" data-close aria-label="סגירה">${ICON.x}</button>`; f.showModal(); }
     else if (d.copy) navigator.clipboard.writeText(d.copy).then(() => toast('הקישור הועתק.'), () => toast('לא הצלחנו להעתיק. סמנו את הקישור והעתיקו אותו.'));
     else if (b.id === 'start') { const lab = page.lab, run = meeting(root, lab, now()).open; if (run) go(`#/lab/${lab}`); else { b.disabled = true; store.start(lab).then(() => go(`#/lab/${lab}`), () => toast('ההתחלה לא נשמרה. בדקו את החיבור ונסו שוב.')).finally(() => { b.disabled = false; }); } }
     else if (d.act === 'again') show(sure(page.lab), { k: 'sure' });
