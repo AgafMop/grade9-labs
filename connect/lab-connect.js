@@ -10,6 +10,7 @@
   if (location.protocol === 'file:' || (!params.has('connect') && [...off, 'auto'].some(k => params.has(k)))) return;
 
   const KEY = 'stemvr.student', SAVES = ['oxylab.v1', 'stuntlab.v2', 'evo.field.24'];
+  const SAVE = { oxygen: SAVES[0], stunt: SAVES[1], evo: SAVES[2] }[LAB];     // where this lab keeps the game (lab 3 keeps none)
   const HEARTBEAT = 20000, TICK = 1000;
   const store = {
     get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
@@ -88,7 +89,7 @@
 
   // ---------------------------------------------------------------- the student's record
   const fresh = () => ({ step: -1, name: '', t0: now(), at: now(), act: now(), ms: 0, times: {}, right: 0, wrong: 0, over: 0, runs: 1 });
-  let base = null, sentLab = '', dirty = true, lastBeat = 0, busy = false, lastTick = Date.now(), vrNow = false, handMoved = false;
+  let base = null, sentLab = '', sentSave = '', dirty = true, lastBeat = 0, busy = false, lastTick = Date.now(), vrNow = false, handMoved = false;
 
   function note(k, x) {
     rec.log = [...(rec.log || []), { t: now(), lab: LAB, k, ...(x ? { x: cut(x, 80) } : {}) }].slice(-40);
@@ -136,6 +137,7 @@
       const seen = typeof res?.seen === 'number' ? res.seen : await send('GET', '/seen');
       if (typeof seen === 'number') offset = seen - (t0 + Date.now()) / 2;
       if (lab) { const body = JSON.stringify(lab); if (body !== sentLab) { await send('PUT', `/labs/${LAB}`, lab); sentLab = body; } }
+      if (lab && SAVE) { const game = JSON.stringify(store.get(SAVE)); if (game !== sentSave && game !== 'null' && game.length < 60000) { await send('PUT', `/save/${LAB}`, game); sentSave = game; } }   // so the student can go on from another computer
       lastBeat = Date.now(); store.set(KEY, rec);
     } catch { dirty = true; lastBeat = Date.now() - HEARTBEAT + 5000; await new Promise(r => setTimeout(r, 4000)); }   // offline: the record waits here and goes out whole
     busy = false;
@@ -190,10 +192,35 @@
     rec = next; people[rec.id] = rec;
     const ids = Object.keys(people); for (const id of ids.slice(0, -12)) delete people[id];
     store.set('stemvr.people', people); store.set(KEY, rec);
+    if (rec.saves) { const all = store.get('stemvr.saves') || {}; all[rec.id] = rec.saves; delete rec.saves; store.set('stemvr.saves', all); store.set(KEY, rec); }
     const swapped = swapSaves(from || 'before', rec.id);
     if (swapped || from || LAB === 'newton') { location.reload(); return; }     // the lab read its save and name while loading
     form.hidden = true; ready();
   }
+
+  const parse = t => { try { return JSON.parse(t); } catch { return null; } };
+  /** A student's record as the class has it, with the games to put back on this computer. */
+  const remote = (id, s) => {
+    const saves = {}; for (const [l, k] of [['oxygen', SAVES[0]], ['stunt', SAVES[1]], ['evo', SAVES[2]]]) { const g = parse(s.save?.[l]); if (g) saves[k] = g; }
+    return { id, name: s.name, joined: s.joined || now(), labs: s.labs || {}, log: Object.values(s.log || []), ...(Object.keys(saves).length ? { saves } : {}) };
+  };
+  /** Before a returning student plays: did the teacher open a new round, did the student get further on another computer? Reloads the lab if its saved game changed. */
+  async function sync() {
+    const get = async p => { const r = await fetch(`${DB}/classes/${encodeURIComponent(rec.room)}/${p}.json`, { signal: AbortSignal.timeout(2500) }); if (!r.ok) throw new Error(r.status); return r.json(); };
+    let fresh, there; try { [fresh, there] = await Promise.all([get(`sessions/${LAB}/fresh`), get(`students/${rec.id}`)]); } catch { return false; }
+    const mine = rec.labs?.[LAB], began = mine?.t0 ?? 0;
+    if (fresh && (mine ? began < fresh : store.get(SAVE) && !(rec.round?.[LAB] >= fresh))) {
+      delete rec.labs[LAB]; (rec.round ||= {})[LAB] = fresh; const had = SAVE && store.get(SAVE); if (SAVE) store.del(SAVE); store.set(KEY, rec);
+      return !!had && atStart();
+    }
+    const other = there?.labs?.[LAB];
+    if (other && (other.ms || 0) > (mine?.ms || 0) + 5000) {
+      const r = remote(rec.id, there); rec.labs[LAB] = other; store.set(KEY, rec);
+      if (SAVE && r.saves?.[SAVE] && atStart()) { store.set(SAVE, r.saves[SAVE]); return true; }
+    }
+    return false;
+  }
+  const atStart = () => { const e = document.getElementById('boot') || document.getElementById('home'); return !!e && !e.hidden && getComputedStyle(e).display !== 'none'; };
 
   function signIn() {
     const room = params.get('class') || rec?.room || store.get('stemvr.class') || 'main';
@@ -206,13 +233,15 @@
     const q = s => form.querySelector(s), input = q('input');
     q('small').textContent = META.title + (room === 'main' ? '' : ` · כיתה ${room}`);
     q('.skip').onclick = () => { form.hidden = true; if (rec) return ready(); guest = true; };
+    /** The same student here and in the class: whichever got further in each lab. */
+    const further = (a, b) => { const ahead = Object.keys(b.labs).filter(l => (b.labs[l].ms || 0) > (a.labs?.[l]?.ms || 0) + 5000); return ahead.length ? { ...a, labs: { ...a.labs, ...Object.fromEntries(ahead.map(l => [l, b.labs[l]])) }, saves: { ...(store.get('stemvr.saves') || {})[a.id], ...b.saves } } : a; };
     const make = name => enter({ id: Array.from(crypto.getRandomValues(new Uint8Array(8)), b => b.toString(36).padStart(2, '0')).join(''), name, room, joined: now(), labs: {}, log: [] });
     /** The same name already in the class, from another computer: { id, record }. No answer within 2.5 seconds counts as no. */
     const elsewhere = async name => {
       try {
         const r = await fetch(`${DB}/classes/${encodeURIComponent(room)}/students.json`, { signal: AbortSignal.timeout(2500) });
         const [id, s] = Object.entries(await r.json() || {}).filter(([, s]) => s?.name === name).at(-1) || [];
-        return id && { id, name, room, joined: s.joined || now(), labs: s.labs || {}, log: Object.values(s.log || []) };
+        return id && { ...remote(id, s), name, room };
       } catch { return null; }
     };
     q('form').onsubmit = async e => {
@@ -221,9 +250,11 @@
       if (!name) { q('.msg').textContent = 'צריך לכתוב שם כדי להתחיל.'; q('.msg').className = 'msg err'; input.focus(); return; }
       const known = Object.values(store.get('stemvr.people') || {}).filter(p => p.name === name && p.room === room).at(-1);
       let there = null;
-      if (!known) { q('.go').disabled = true; there = await elsewhere(name); q('.go').disabled = false; if (!there) return make(name); }
+      q('.go').disabled = true; there = await elsewhere(name); q('.go').disabled = false;
+      if (!known && !there) return make(name);
+      if (known && there && there.id !== known.id) there = null;
       q('.msg').textContent = known ? `השם ${name} כבר נרשם במחשב הזה. להמשיך מאותו מקום?` : `כבר יש ${name} בכיתה. זה השם שלך מניסוי קודם?`;
-      q('.go').textContent = 'כן, זה אני'; q('.go').type = 'button'; q('.go').onclick = () => enter(known || there);
+      q('.go').textContent = 'כן, זה אני'; q('.go').type = 'button'; q('.go').onclick = () => enter(known && there ? further(known, there) : known || there);
       q('.alt').hidden = false; q('.alt').textContent = 'לא, יש לנו אותו שם'; q('.alt').onclick = () => make(name);
     };
     setTimeout(() => input.focus(), 50);
@@ -278,7 +309,7 @@
     help.onclick = () => { rec.help = rec.help ? null : { t: now(), lab: LAB }; handMoved = true; if (rec.help) note('help'); dirty = true; paintHelp(); flush(true); };
     document.body.append(host); noticeVR();
     rec = store.get(KEY);
-    if (rec?.id && rec.name) ready(); else { rec = null; signIn(); }
+    if (rec?.id && rec.name) { rec.labs ||= {}; const wanted = params.get('class'); if (wanted) rec.room = wanted; if (await sync()) { location.reload(); return; } ready(); } else { rec = null; signIn(); }
     window.labConnect = { get record() { return rec; }, get guest() { return guest; } };
   }
   boot();

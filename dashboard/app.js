@@ -1,19 +1,28 @@
-// The teacher's dashboard: choose a lab (#/), invite the class (#/invite/LAB), follow the lesson (#/lab/LAB/SECTION).
+// The teacher's dashboard: choose a lab (#/), choose what to do in it (#/open/LAB, skipped when the class has not done it yet),
+// invite the class (#/invite/LAB), follow the lesson (#/lab/LAB/SECTION, and /ROUND for an earlier round).
 // Every change of the class redraws the parts whose HTML changed. Tiles come from metrics.js, their displays from charts.js.
 {
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
-  const { T, view, STATUS, IDS, mins, plural, values } = window.Metrics, { VIEWS, esc, draw } = window.Charts, LABS = window.STEMVR_LABS;
+  const { T, view, STATUS, IDS, mins, plural, values } = window.Metrics, { standing, meeting } = window.Metrics, { VIEWS, esc, draw } = window.Charts, LABS = window.STEMVR_LABS;
   const params = new URLSearchParams(location.search);
   const save = { get(k, d) { try { return JSON.parse(localStorage.getItem('stemvr.dash.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('stemvr.dash.' + k, JSON.stringify(v)); } catch { /* */ } } };
   const DB = params.has('demo') ? '' : (/^http:\/\/localhost:\d+$/.test(params.get('db')) ? params.get('db') : window.STEMVR_DB || ''), DEMO = !DB;
   const I = (p, w = 2) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
-  const ICON = { menu: I('<path d="M4 6h16M4 12h16M4 18h16"/>', 1.8), play: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.2v13.6a.6.6 0 0 0 .9.5l11-6.8a.6.6 0 0 0 0-1l-11-6.8a.6.6 0 0 0-.9.5Z"/></svg>', back: I('<path d="M5 12h14M13 6l6 6-6 6"/>'), go: I('<path d="M19 12H5M11 6l-6 6 6 6"/>'), grip: I('<path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01"/>', 3), x: I('<path d="M6 6l12 12M18 6 6 18"/>'), wide: I('<path d="M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4"/>'), plus: I('<path d="M12 5v14M5 12h14"/>'), pdf: I('<path d="M12 4v11m-4-4 4 4 4-4M5 20h14"/>'), qr: I('<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2m4-2v6h-6v-2"/>'), gear: I('<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'), prev: I('<path d="m9 6 6 6-6 6"/>'), next: I('<path d="m15 6-6 6 6 6"/>') };
+  const ICON = { chart: I('<path d="M4 20h16M7 20v-7M12 20V5M17 20v-10"/>'), again: I('<path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v5h5"/>'), stop: I('<rect x="6" y="6" width="12" height="12" rx="2"/>'), menu: I('<path d="M4 6h16M4 12h16M4 18h16"/>', 1.8), play: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.2v13.6a.6.6 0 0 0 .9.5l11-6.8a.6.6 0 0 0 0-1l-11-6.8a.6.6 0 0 0-.9.5Z"/></svg>', back: I('<path d="M5 12h14M13 6l6 6-6 6"/>'), go: I('<path d="M19 12H5M11 6l-6 6 6 6"/>'), grip: I('<path d="M9 6h.01M15 6h.01M9 12h.01M15 12h.01M9 18h.01M15 18h.01"/>', 3), x: I('<path d="M6 6l12 12M18 6 6 18"/>'), wide: I('<path d="M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4"/>'), plus: I('<path d="M12 5v14M5 12h14"/>'), pdf: I('<path d="M12 4v11m-4-4 4 4 4-4M5 20h14"/>'), qr: I('<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2m4-2v6h-6v-2"/>'), gear: I('<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>'), prev: I('<path d="m9 6 6 6-6 6"/>'), next: I('<path d="m15 6-6 6 6 6"/>') };
 
   let room = params.get('class') || save.get('room', 'main'), rooms = save.get('rooms', ['main']);
-  let waitMin = save.get('wait', 6), root = {}, store, state = '', page = { name: 'home' }, student = null, opened = null, editing = null, drag = null;
+  let waitMin = save.get('wait', 6), root = {}, store, state = '', page = { name: 'home' }, student = null, opened = null, editing = null, drag = null, loaded = false;
   const roomName = r => r === 'main' ? 'הכיתה שלי' : r;
   const now = () => store?.now() ?? Date.now();
-  const cls = lab => view(root, lab, now(), waitMin);
+  /** The class, or, on a page of an earlier round, the class as it was then. */
+  function data() {
+    const R = page.round && root.rounds?.[page.lab]?.[page.round]; if (!R) return root;
+    const students = {}; for (const [id, r] of Object.entries(R.students || {})) { const s = root.students?.[id]; students[id] = { log: [], ...s, name: r.name, joined: r.joined, lab: '', seen: 0, help: null, labs: { ...s?.labs, [page.lab]: r.L } }; }
+    return { ...root, students, sessions: { ...root.sessions, [page.lab]: { start: R.start, end: R.end } } };
+  }
+  const cls = lab => view(data(), lab, now(), waitMin), stand = lab => standing(root, lab, now(), waitMin);
+  const pic = (M, sizes) => `<img src="${M.img}-1600.webp" srcset="${[640, 1600, 2560, 3840].map(w => `${M.img}-${w}.webp ${w}w`).join(', ')}" sizes="${sizes}" style="object-position:${M.focus} 50%" alt="">`;
+  const date = t => new Date(t).toLocaleDateString('he-IL', { weekday: 'long', day: 'numeric', month: 'long' }), short = t => new Date(t).toLocaleDateString('he-IL', { day: 'numeric', month: 'numeric' });
   const put = (el, html) => { if (!el || el.__h === html) return false; el.__h = html; el.innerHTML = html; return true; };
   const toast = t => { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 3500); };
   const guard = p => p.catch(() => toast('הפעולה לא נשמרה. בדקו את החיבור ונסו שוב.'));
@@ -46,57 +55,88 @@
   }
 
   // ---------------------------------------------------------------- page 1: choose a lab
-  const inside = lab => Object.values(root.students || {}).filter(s => s?.lab === lab && s.labs?.[lab] && !s.labs[lab].done && !s.hidden && now() - (s.seen || 0) < 75000).length;
   function home() {
     if (page.name !== $('#app').dataset.page) {
       $('#app').innerHTML = `<main class="home"><header><a class="brand" href="/" lang="en" dir="ltr">StemVrLabs</a><h1>באיזה ניסוי עובדים היום?</h1><button type="button" class="btn" data-manage></button></header>
-        <div class="worlds">${IDS.map(l => { const M = LABS[l]; return `<article class="world" data-world="${l}" style="--c:${M.color}"><img src="${M.img}" alt=""><button type="button" class="choose" data-go="#/invite/${l}" aria-label="בחירת ${esc(M.title)}"></button>
-          <div class="words"><small>${esc(M.subject)}</small><h2>${esc(M.title)}</h2><p>${esc(M.ask)}</p><div class="acts"><span class="pill">לבחירת הניסוי ${ICON.go}</span>${M.teaser ? `<button type="button" class="pill clear" data-film="${l}">${ICON.play} לטיזר</button>` : ''}</div><em data-in="${l}"></em></div></article>`; }).join('')}</div></main>`;
+        <div class="worlds">${IDS.map(l => { const M = LABS[l]; return `<article class="world" data-world="${l}" style="--c:${M.color}">${pic(M, '(max-width:999px) 110vw, 170vh')}<button type="button" class="choose" data-go="#/open/${l}" aria-label="בחירת ${esc(M.title)}"></button>
+          <div class="words"><small>${esc(M.subject)}</small><em data-in="${l}"></em><h2>${esc(M.title)}</h2><p>${esc(M.ask)}</p><div class="acts"><span class="pill" data-word="${l}"></span>${M.teaser ? `<button type="button" class="pill clear" data-film="${l}">${ICON.play} לטיזר</button>` : ''}</div></div></article>`; }).join('')}</div></main>`;
     }
     put($('[data-manage]'), `כיתה: <b>${esc(roomName(room))}</b>`);
-    for (const l of IDS) { const n = inside(l), el = $(`[data-in="${l}"]`); put(el, n ? `<button type="button" class="live" data-go="#/lab/${l}">${plural(n, 'תלמיד אחד בפנים', 'תלמידים בפנים')}. לדשבורד</button>` : ''); }
+    for (const l of IDS) {
+      const s = stand(l), n = s.c.part.length;
+      put($(`[data-in="${l}"]`), { new: '', live: `<b class="live">רץ עכשיו: ${plural(s.on.length, 'תלמיד אחד', 'תלמידים')}</b>`, mid: `<b class="mid">נעצר באמצע: ${s.done.length} מתוך ${n} סיימו</b>`, done: `<b>הסתיים: ${s.done.length} מתוך ${n} סיימו</b>` }[s.state]);
+      put($(`[data-word="${l}"]`), { new: 'לבחירת הניסוי', live: 'למפגש החי', mid: 'להמשך הניסוי', done: 'לתוצאות' }[s.state] + ICON.go);
+    }
   }
 
-  // ---------------------------------------------------------------- page 2: invite the class to the lab
+  // ---------------------------------------------------------------- page 2: the class already knows this lab. What now?
+  const poster = (M, back = '#/', word = 'כל הניסויים') => `<section class="poster">${pic(M, '(max-width:900px) 100vw, 178vh')}<div><button type="button" class="btn glass" data-go="${back}">${ICON.back} ${word}</button><div><small>${esc(M.subject)}</small><h1>${esc(M.title)}</h1><p>${esc(M.ask)}</p></div></div></section>`;
+  function choices(lab) {
+    const M = LABS[lab], s = stand(lab), { done, mid, none } = s, some = (n, one, more) => n ? plural(n, one, more) : '', wait = [some(mid.length, 'תלמיד אחד באמצע', 'תלמידים באמצע'), some(none.length, 'אחד עוד לא התחיל', 'עוד לא התחילו')].filter(Boolean).join(', ');
+    const from = M.resumes === false ? 'בניסוי הזה כל כניסה מתחילה מהאולם.' : 'כל תלמיד ימשיך מהשלב שבו עצר.';
+    const see = { go: `#/lab/${lab}`, icon: ICON.chart }, again = { act: 'again', icon: ICON.again, t: 'להתחיל סבב חדש', p: 'כולם מתחילים מהתחלה. הנתונים שנאספו עד היום נשמרים בסבב נפרד.' };
+    const more = { go: `#/invite/${lab}`, icon: ICON.play };
+    const L = {
+      live: [{ ...see, t: 'לחזור לדשבורד החי', p: 'לראות מה קורה עכשיו ולמי כדאי לגשת.' }, { go: `#/invite/${lab}`, icon: ICON.qr, t: 'לצרף עוד תלמידים', p: 'הקוד והקישור לכניסה.' }, { act: 'stop', icon: ICON.stop, t: 'לסיים את המפגש', p: 'הנתונים נשמרים. אפשר להמשיך במפגש הבא.' }],
+      mid: [{ ...more, t: 'להמשיך מאיפה שעצרנו', p: `${wait}. ${from}` }, { ...see, t: 'רק לראות את הנתונים', p: 'מה הכיתה הספיקה עד עכשיו, בלי להתחיל מפגש.' }, again],
+      done: [{ ...see, t: 'לראות את התוצאות', p: 'מה הכיתה מדדה והסיקה, ודוח PDF.' }, ...(wait ? [{ ...more, t: mid.length ? 'להשלים עם מי שלא סיים' : 'לצרף את מי שעוד לא התחיל', p: `${wait}.${mid.length ? ' ' + from : ''}` }] : []), again],
+    }[s.state] || [];
+    return L.map((c, i) => `<li><button type="button" class="choice${i ? '' : ' first'}" ${c.go ? `data-go="${c.go}"` : `data-act="${c.act}"`}><i>${c.icon}</i><span><b>${c.t}</b><small>${c.p}</small></span>${ICON.go}</button></li>`).join('');
+  }
+  function openLab() {
+    const lab = page.lab, M = LABS[lab], s = stand(lab), n = s.c.list.length;
+    if ($('#app').dataset.page !== `open/${lab}/${room}`) $('#app').innerHTML = `<main class="invite open" style="--c:${M.color}">${poster(M)}<section class="call"><div id="where"></div><ul id="choices"></ul><div id="rounds"></div></section></main>`;
+    const len = s.S.end ? s.S.end - s.S.start : 0, times = s.S.past.length + 1, at = s.state === 'mid' && s.mid.length > 2 && M.steps[s.most]?.[1];
+    const title = { live: 'הניסוי רץ עכשיו', mid: 'הכיתה עצרה באמצע', done: 'הכיתה סיימה את הניסוי' }[s.state];
+    const when = s.state === 'live' ? `${times > 1 ? `מפגש ${times}. ` : ''}התחיל לפני ${mins(now() - s.S.start)}, ${plural(s.on.length, 'תלמיד אחד מחובר', 'תלמידים מחוברים')}.` : `${times > 1 ? `${times} מפגשים. האחרון ב` : 'המפגש האחרון היה ב'}${date(s.last)}${len ? ` ונמשך ${mins(len)}` : ''}.${at ? ` רוב מי שלא סיימו עצרו בשלב ״${esc(at)}״.` : ''}`;
+    const bar = [[s.done.length, 'סיימו', 'done'], [s.mid.length, 'באמצע', 'go'], [s.none.length, 'עוד לא התחילו', 'new']].filter(p => p[0]);
+    put($('#where'), `<h2>${title}</h2><p>${when}</p><div class="stage" role="img" aria-label="${bar.map(p => `${p[0]} ${p[1]}`).join(', ')}">${bar.map(([v, , k]) => `<i style="flex:${v};background:${STATUS[k].color}"></i>`).join('')}</div><dl>${bar.map(([v, t, k]) => `<div><dt><i style="background:${STATUS[k].color}"></i>${t}</dt><dd>${v}</dd></div>`).join('')}</dl>`);
+    put($('#choices'), choices(lab));
+    put($('#rounds'), s.rounds.length ? `<h3>סבבים קודמים</h3><div class="acts">${s.rounds.map(([id, r]) => `<button type="button" class="btn" data-go="#/lab/${lab}/core/${id}">${short(r.start)}, ${plural(Object.keys(r.students || {}).length, 'תלמיד אחד', 'תלמידים')}</button>`).join('')}</div>` : '');
+  }
+  const sure = lab => head('להתחיל סבב חדש?') + `<div class="db"><p>${plural(stand(lab).c.part.length, 'תלמיד אחד יתחיל', 'תלמידים יתחילו')} את ״${esc(LABS[lab].title)}״ מההתחלה. מה שנאסף עד היום יישמר תחת ״סבבים קודמים״, ואפשר יהיה לחזור ולראות אותו.</p><div class="acts"><button type="button" class="btn dark" data-act="fresh">סבב חדש</button><button type="button" class="btn" data-close>ביטול</button></div></div>`;
+
+  // ---------------------------------------------------------------- page 3: invite the class to the lab
   function link(lab) { const u = new URL(LABS[lab].url); if (LABS[lab].query) u.searchParams.set(LABS[lab].query, ''); if (room !== 'main') u.searchParams.set('class', room); return u.href.replace(/=(?=&|$)/, ''); }
   function invite() {
-    const lab = page.lab, M = LABS[lab], c = cls(lab);
+    const lab = page.lab, M = LABS[lab], st = stand(lab), c = st.c, back = st.state !== 'new', running = st.S.open;
     if ($('#app').dataset.page !== `invite/${lab}/${room}`) {
       const qr = qrcode(0, 'M'); qr.addData(link(lab)); qr.make();
-      $('#app').innerHTML = `<main class="invite" style="--c:${M.color}"><section class="poster"><img src="${M.img}" alt=""><div><button type="button" class="btn glass" data-go="#/">${ICON.back} כל הניסויים</button><div><small>${esc(M.subject)}</small><h1>${esc(M.title)}</h1><p>${esc(M.ask)}</p></div></div></section>
+      $('#app').innerHTML = `<main class="invite" style="--c:${M.color}">${back ? poster(M, `#/open/${lab}`, 'חזרה') : poster(M)}
         <section class="call"><div class="scan"><div class="qr">${qr.createSvgTag({ cellSize: 6, margin: 0, scalable: true })}</div><div><h2>סורקים ונכנסים</h2><p>התלמידים סורקים את הקוד או פותחים את הקישור, וכותבים <b>שם פרטי בלבד</b>.</p><p class="link" dir="ltr">${esc(link(lab).replace('https://', ''))}</p><div class="acts"><button type="button" class="btn" data-copy="${esc(link(lab))}">העתקת הקישור</button><button type="button" class="btn" data-manage></button></div></div></div>
         <div class="came"><h2 id="n"></h2><div id="who" class="who"></div></div>
         <footer><button type="button" class="btn big" id="start"></button><p id="hint"></p></footer></section></main>`;
     }
     put($('[data-manage]'), `כיתה: <b>${esc(roomName(room))}</b>`);
-    const on = c.list.filter(x => x.s.lab === lab && (x.here || now() - (x.s.seen || 0) < 75000)), running = c.start && root.sessions?.[lab] && !root.sessions[lab].end;
-    put($('#n'), on.length ? plural(on.length, 'תלמיד אחד כבר כאן', 'תלמידים כבר כאן') : 'מחכים לתלמיד הראשון');
-    const box = $('#who'), had = new Set($$('[data-id]', box).map(e => e.dataset.id)), ids = new Set(on.map(x => x.id));
-    for (const e of $$('[data-id]', box)) if (!ids.has(e.dataset.id)) e.remove();
-    for (const x of on) if (!had.has(x.id)) box.insertAdjacentHTML('beforeend', `<span data-id="${esc(x.id)}">${esc(x.name)}</span>`);
-    put($('#start'), running ? `לדשבורד ${ICON.go}` : `מתחילים את הניסוי ${ICON.go}`);
-    put($('#hint'), running ? 'הניסוי כבר רץ. תלמידים יכולים להמשיך להצטרף.' : on.length ? 'אפשר להתחיל גם אם לא כולם נכנסו.' : 'אפשר להתחיל עכשיו, והתלמידים יצטרפו תוך כדי.');
+    const on = c.list.filter(x => x.s.lab === lab && (x.here || now() - (x.s.seen || 0) < 75000)), more = back && !running;
+    const all = more ? c.list.filter(x => on.includes(x) || !x.L?.done) : on;                 // going on: also those we are waiting for
+    put($('#n'), on.length ? more ? `${on.length} מתוך ${all.length} כבר כאן` : plural(on.length, 'תלמיד אחד כבר כאן', 'תלמידים כבר כאן') : more ? `מחכים ל־${plural(all.length, 'תלמיד אחד', 'תלמידים')}` : 'מחכים לתלמיד הראשון');
+    const box = $('#who'), had = Object.fromEntries($$('[data-id]', box).map(e => [e.dataset.id, e])), ids = new Set(all.map(x => x.id));
+    for (const e of Object.values(had)) if (!ids.has(e.dataset.id)) e.remove();
+    for (const x of all) { const here = on.includes(x) ? '' : 'yet'; if (!had[x.id]) box.insertAdjacentHTML('beforeend', `<span data-id="${esc(x.id)}" class="${here}">${esc(x.name)}</span>`); else if (had[x.id].className !== here) had[x.id].className = here; }
+    put($('#start'), (running ? 'לדשבורד' : more ? 'ממשיכים את הניסוי' : 'מתחילים את הניסוי') + ICON.go);
+    put($('#hint'), running ? 'הניסוי כבר רץ. תלמידים יכולים להמשיך להצטרף.' : more ? (M.resumes === false ? 'התלמידים נכנסים מחדש דרך האולם, וההיסטוריה שלהם נשמרת.' : 'תלמידים שנכנסים באותו שם ממשיכים מהשלב שבו עצרו.') : on.length ? 'אפשר להתחיל גם אם לא כולם נכנסו.' : 'אפשר להתחיל עכשיו, והתלמידים יצטרפו תוך כדי.');
   }
 
-  // ---------------------------------------------------------------- page 3: the lesson
+  // ---------------------------------------------------------------- page 4: the lesson
   const tileHtml = (t, span, m, c) => { const M = T[t.id], v = look(t.id) || t.v; return `<article class="overview-tile" data-tile="${t.id}" style="--span:${span}"><header><h3>${M.title}</h3><div class="overview-tile-tools">${editing ? `<button type="button" class="hold" data-hold aria-label="הזזה: ${M.title}. חצים להזזה">${ICON.grip}</button><button type="button" data-wide="${t.id}" aria-pressed="${t.w === 2}" aria-label="רוחב כפול: ${M.title}">${ICON.wide}</button><button type="button" data-drop="${t.id}" aria-label="הסרה: ${M.title}">${ICON.x}</button>` : `<button type="button" data-menu="${t.id}" aria-haspopup="menu" aria-expanded="false" aria-label="אפשרויות האריח: ${M.title}">${ICON.menu}</button>`}</div></header>
     <div class="sub"><p>${esc(m.sub)}</p>${M.student && m.data ? `<select data-student aria-label="בחירת תלמיד">${c.list.filter(x => t.id === 'W14' || x.L).map(x => `<option value="${esc(x.id)}"${x.id === m.data.id ? ' selected' : ''}>${esc(x.name)}</option>`).join('')}</select>` : ''}</div>
     <div class="overview-content" data-view="${v || ''}">${draw(m, v, c)}</div><footer><strong>${esc(m.foot)}</strong>${editing ? '' : `<button type="button" data-detail="${t.id}" aria-label="פירוט: ${M.title}">פירוט</button>`}</footer></article>`; };
 
   function lesson() {
-    const { lab, section } = page, M = LABS[lab], c = cls(lab), S = SECTIONS[section], key = `lab/${lab}/${section}/${space().id}/${!!editing}`;
+    const { lab, section } = page, M = LABS[lab], c = cls(lab), S = SECTIONS[section], key = `lab/${lab}/${section}/${space().id}/${!!editing}/${page.round || ''}/${!!c.end}`;
     if ($('#app').dataset.page !== key) {
       $('#app').innerHTML = `<main id="teacher-overview"${editing ? ' class="editing"' : ''}>
-        <div class="overview-context"><button type="button" class="thumb" data-go="#/" aria-label="לכל הניסויים"><img src="${M.img}" alt=""></button><div class="overview-context-copy"><h1>${esc(M.title)}</h1><p class="overview-context-meta"></p></div>
-          <div class="acts"><button type="button" class="btn" data-go="#/invite/${lab}">${ICON.qr} הזמנת תלמידים</button><button type="button" class="btn" data-pdf>${ICON.pdf} ייצוא ל־PDF</button><button type="button" class="btn" data-manage>ניהול</button></div></div>
+        <div class="overview-context"><button type="button" class="thumb" data-go="#/" aria-label="לכל הניסויים">${pic(M, '92px')}</button><div class="overview-context-copy"><h1>${esc(M.title)}</h1><p class="overview-context-meta"></p></div>
+          <div class="acts">${c.end || page.round ? `<button type="button" class="btn" data-go="#/open/${lab}">${ICON.go} ${page.round ? 'לסבב הנוכחי' : 'המשך או סבב חדש'}</button>` : `<button type="button" class="btn" data-go="#/invite/${lab}">${ICON.qr} הזמנת תלמידים</button>`}<button type="button" class="btn" data-pdf>${ICON.pdf} ייצוא ל־PDF</button><button type="button" class="btn" data-manage>ניהול</button></div></div>
         ${editing ? `<div class="edit-bar"><label>שם סביבת העבודה<input id="wsName" maxlength="28" value="${esc(editing.name)}"></label><p>גוררים אריח כדי להזיז אותו. החץ הכפול מרחיב, וה־× מסיר.</p><div class="acts"><button type="button" class="btn" data-ws="cancel">ביטול</button>${mine.some(w => w.id === editing.id) ? '<button type="button" class="btn bad" data-ws="delete">מחיקה</button>' : ''}<button type="button" class="btn dark" data-ws="save">שמירה</button></div></div>` : ''}
-        <nav class="overview-nav" aria-label="חלקי הדשבורד"><h2>${S[1]}<small>${S[2]}</small></h2>${editing ? '' : `<label class="space">סביבת עבודה<select id="space">${[...PRESETS, ...mine].map(w => `<option value="${esc(w.id)}"${w.id === space().id ? ' selected' : ''}>${esc(w.name)}</option>`).join('')}</select></label><button type="button" class="icon" data-ws="edit" aria-label="עריכת סביבת העבודה" title="עריכת סביבת העבודה">${ICON.gear}</button>`}
-          <div class="tabs">${Object.entries(SECTIONS).map(([k, v]) => `<button type="button" data-go="#/lab/${lab}/${k}" aria-pressed="${k === section}">${v[0]}</button>`).join('')}</div></nav>
+        <nav class="overview-nav" aria-label="חלקי הדשבורד"><h2>${c.end && section === 'core' ? 'ליבת המפגש<small>איך הוא הסתיים</small>' : `${S[1]}<small>${S[2]}</small>`}</h2>${editing ? '' : `<label class="space">סביבת עבודה<select id="space">${[...PRESETS, ...mine].map(w => `<option value="${esc(w.id)}"${w.id === space().id ? ' selected' : ''}>${esc(w.name)}</option>`).join('')}</select></label><button type="button" class="icon" data-ws="edit" aria-label="עריכת סביבת העבודה" title="עריכת סביבת העבודה">${ICON.gear}</button>`}
+          <div class="tabs">${Object.entries(SECTIONS).map(([k, v]) => `<button type="button" data-go="#/lab/${lab}/${k}${page.round ? '/' + page.round : ''}" aria-pressed="${k === section}">${v[0]}</button>`).join('')}</div></nav>
         <div class="overview-grid"></div>${editing ? '<div class="tray"></div>' : ''}</main>`;
       $('#app').dataset.page = key;
     }
-    const on = c.list.filter(x => x.here).length, end = c.end, ran = root.sessions?.[lab] || c.part.length;
-    put($('.overview-context-meta'), [`<span>כיתה: ${esc(roomName(room))}</span>`, `<span>${plural(c.list.length, 'תלמיד אחד בכיתה', 'תלמידים בכיתה')}</span>`, end ? '<span>המפגש הסתיים</span>' : `<span>${plural(on, 'אחד מחובר', 'מחוברים')}</span>`, ran ? `<span>${mins((end || c.now) - c.start)} מתחילת המפגש</span>` : '', DEMO ? `<span class="demo">הדגמה: כיתה מדומה, הזמן רץ פי ${window.ClassStore.SPEED}</span>` : state === 'live' ? '<span class="on">נתונים חיים</span>' : `<span class="off">${state === 'refused' ? 'אין הרשאה למסד הנתונים' : 'מתחבר לנתונים'}</span>`].filter(Boolean).join(''));
+    const on = c.list.filter(x => x.here).length, end = c.end, ran = c.part.length || meeting(root, lab, now()).start;
+    put($('.overview-context-meta'), [`<span>כיתה: ${esc(roomName(room))}</span>`, `<span>${plural(c.list.length, 'תלמיד אחד בכיתה', 'תלמידים בכיתה')}</span>`, end ? `<span>${page.round ? 'סבב קודם, ' : 'המפגש הסתיים ב'}${date(end)}</span>` : `<span>${plural(on, 'אחד מחובר', 'מחוברים')}</span>`, ran && !end ? `<span>${mins(c.now - c.start)} מתחילת המפגש</span>` : '', DEMO ? `<span class="demo">הדגמה: כיתה מדומה, הזמן רץ פי ${window.ClassStore.SPEED}</span>` : state === 'live' ? '<span class="on">נתונים חיים</span>' : `<span class="off">${state === 'refused' ? 'אין הרשאה למסד הנתונים' : 'מתחבר לנתונים'}</span>`].filter(Boolean).join(''));
     if (drag) return;
     const grid = $('.overview-grid'), list = tiles(section), sp = spans(list), old = Object.fromEntries($$('.overview-tile', grid).map(e => [e.dataset.tile, e]));
     if (!list.length) { put(grid, `<div class="empty"><p>${editing ? 'אין כאן אריחים. מוסיפים מהרשימה שלמטה.' : 'אין אריחים בחלק הזה של סביבת העבודה.'}</p></div>`); }
@@ -140,7 +180,7 @@
       ${who.map(([t, l]) => `<h3>${esc(t)}<small>${l.length}</small></h3><div class="who small">${l.map(i => `<button type="button" data-open="${esc(i)}">${esc(nm[i])}</button>`).join('')}</div>`).join('')}<p class="rule"><b>איך מודדים</b>${M.rule}</p></div>`;
   }
   function person(id) {
-    const labs = IDS.filter(l => root.students?.[id]?.labs?.[l]), s = root.students?.[id]; if (!s) return head('התלמיד הוסר') + '<div class="db"></div>';
+    const s = data().students?.[id], labs = IDS.filter(l => s?.labs?.[l]); if (!s) return head('התלמיד הוסר') + '<div class="db"></div>';
     const name = cls(page.lab || IDS[0]).list.find(x => x.id === id)?.name || s.name;
     const one = l => { const c = cls(l), x = c.list.find(q => q.id === id), L = x.L, j = T.journey.of(c, { student: id }), st = STATUS[x.status];
       return `<section><h3>${esc(LABS[l].title)}<small style="background:${st.fill};color:${st.ink}">${st.one}</small></h3><dl><div><dt>שלב</dt><dd>${esc(c.M.steps[L.step]?.[1])}</dd></div><div><dt>זמן פעיל</dt><dd>${mins(L.ms || 0)}</dd></div>${L.right + L.wrong ? `<div><dt>החלטות נכונות</dt><dd>${L.right} מתוך ${L.right + L.wrong}</dd></div>` : ''}<div><dt>מדידות</dt><dd>${x.data.length}</dd></div></dl>
@@ -149,7 +189,7 @@
     return head(esc(name)) + `<div class="db">${s.help ? `<button type="button" class="btn dark" data-lower="${esc(id)}">העזרה טופלה</button>` : ''}${first.map(one).join('') || '<p>עוד לא התחילו ניסוי.</p>'}<button type="button" class="btn bad" data-remove="${esc(id)}">הסרה מהכיתה</button></div>`;
   }
   function manage() {
-    const run = page.name === 'lab' && root.sessions?.[page.lab] && !root.sessions[page.lab].end;
+    const run = page.name === 'lab' && !page.round && meeting(root, page.lab, now()).open;
     return head('ניהול הכיתה') + `<div class="db"><h3>כיתה</h3><div class="who small">${rooms.map(r => `<button type="button" data-room="${esc(r)}" aria-pressed="${r === room}">${esc(roomName(r))}</button>`).join('')}</div><form id="newRoom"><input id="roomName" maxlength="24" placeholder="כיתה חדשה, למשל ט2" aria-label="שם הכיתה החדשה"><button class="btn">הוספה</button></form>
       <h3>מתי תלמיד עובר ל״בירור״</h3><label class="wait">אחרי <input id="wait" type="number" min="1" max="40" value="${waitMin}"> דקות בלי שום התקדמות</label>
       <h3>המפגש והנתונים</h3><div class="acts">${run ? '<button type="button" class="btn dark" data-end>סיום המפגש</button>' : ''}<button type="button" class="btn" data-csv>הורדה לאקסל</button><button type="button" class="btn bad" data-clear>ניקוי הכיתה</button></div></div>`;
@@ -173,19 +213,20 @@
   // ---------------------------------------------------------------- running
   function render() {
     const key = page.name === 'home' ? 'home' : `${page.name}/${page.lab}/${room}`;
-    if (page.name === 'home') { home(); $('#app').dataset.page = 'home'; } else if (page.name === 'invite') { invite(); $('#app').dataset.page = key; } else lesson();
-    if ($('#dlg').open && opened && !['manage', 'pdf'].includes(opened.k)) { const y = $('.db')?.scrollTop; if (put($('#dlg'), opened.k === 'person' ? person(opened.id) : detail(opened.id)) && y) $('.db').scrollTop = y; }
+    if (page.name === 'home') { home(); $('#app').dataset.page = 'home'; } else if (page.name === 'open') { openLab(); $('#app').dataset.page = key; } else if (page.name === 'invite') { invite(); $('#app').dataset.page = key; } else lesson();
+    if ($('#dlg').open && opened && !['manage', 'pdf', 'sure'].includes(opened.k)) { const y = $('.db')?.scrollTop; if (put($('#dlg'), opened.k === 'person' ? person(opened.id) : detail(opened.id)) && y) $('.db').scrollTop = y; }
   }
   function route() {
-    const [name, lab, section] = at.replace(/^#\/?/, '').split('/'), ok = !!LABS[lab], was = page.name + page.lab;
-    page = name === 'invite' && ok ? { name, lab } : name === 'lab' && ok ? { name, lab, section: SECTIONS[section] ? section : 'core' } : { name: 'home' };
+    const [name, lab, section, round] = at.replace(/^#\/?/, '').split('/'), ok = !!LABS[lab], was = page.name + page.lab;
+    page = ['open', 'invite'].includes(name) && ok ? { name, lab } : name === 'lab' && ok ? { name, lab, section: SECTIONS[section] ? section : 'core', ...(round ? { round } : {}) } : { name: 'home' };
+    if (page.name === 'open' && loaded && stand(lab).state === 'new') page.name = 'invite';
     if (page.name !== 'lab') editing = null;
     closeMenu(); if ($('#dlg').open) $('#dlg').close(); store?.show(page.name === 'lab' ? 'run' : page.name, page.lab); render(); if (was !== page.name + page.lab) scrollTo(0, 0);
     document.title = page.lab ? `${LABS[page.lab].title} | דשבורד מורה` : 'דשבורד מורה | StemVrLabs';
   }
   function join(r) {
-    room = r; if (!rooms.includes(r)) rooms.push(r); save.set('room', r); save.set('rooms', rooms); store?.close(); root = {}; $('#app').dataset.page = '';
-    const change = v => { root = v; clearTimeout(change.t); change.t = setTimeout(render, 60); }, st = s => { state = s; };
+    room = r; if (!rooms.includes(r)) rooms.push(r); save.set('room', r); save.set('rooms', rooms); store?.close(); root = {}; loaded = false; $('#app').dataset.page = '';
+    const change = v => { root = v; if (!loaded) { loaded = true; if (page.name === 'open') route(); } clearTimeout(change.t); change.t = setTimeout(render, 60); }, st = s => { state = s; };
     store = DEMO ? ClassStore.demo(change, st) : ClassStore.live(DB, r, change, st); route();
   }
 
@@ -221,9 +262,12 @@
     if (!b) return;
     if ('close' in d) b.closest('dialog').close();
     else if (d.go) go(d.go);
-    else if (d.film) { const f = $('#film'); f.innerHTML = `<video src="${LABS[d.film].teaser}" poster="${LABS[d.film].img}" controls autoplay playsinline></video><button type="button" class="icon" data-close aria-label="סגירה">${ICON.x}</button>`; f.showModal(); }
+    else if (d.film) { const f = $('#film'); f.innerHTML = `<video src="${LABS[d.film].teaser}" poster="${LABS[d.film].img}-1600.webp" controls autoplay playsinline></video><button type="button" class="icon" data-close aria-label="סגירה">${ICON.x}</button>`; f.showModal(); }
     else if (d.copy) navigator.clipboard.writeText(d.copy).then(() => toast('הקישור הועתק.'), () => toast('לא הצלחנו להעתיק. סמנו את הקישור והעתיקו אותו.'));
-    else if (b.id === 'start') { const lab = page.lab, run = root.sessions?.[lab] && !root.sessions[lab].end; if (run) go(`#/lab/${lab}`); else { b.disabled = true; store.start(lab).then(() => go(`#/lab/${lab}`), () => toast('ההתחלה לא נשמרה. בדקו את החיבור ונסו שוב.')).finally(() => { b.disabled = false; }); } }
+    else if (b.id === 'start') { const lab = page.lab, run = meeting(root, lab, now()).open; if (run) go(`#/lab/${lab}`); else { b.disabled = true; store.start(lab).then(() => go(`#/lab/${lab}`), () => toast('ההתחלה לא נשמרה. בדקו את החיבור ונסו שוב.')).finally(() => { b.disabled = false; }); } }
+    else if (d.act === 'again') show(sure(page.lab), { k: 'sure' });
+    else if (d.act === 'fresh') { const lab = page.lab; b.disabled = true; guard(store.again(lab).then(() => { $('#dlg').close(); go(`#/invite/${lab}`); })); }
+    else if (d.act === 'stop') guard(store.end(page.lab).then(() => toast('המפגש הסתיים. הנתונים נשמרו.')));
     else if (d.menu) menu(b);
     else if (d.look) { const [id, v] = d.look.split(':'); setLook(id, v); closeMenu(); render(); $(`[data-menu="${id}"]`)?.focus(); }
     else if (d.ws) ACTS[d.ws]();

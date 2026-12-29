@@ -14,20 +14,34 @@ window.Metrics = (() => {
   const plural = (n, one, more) => n === 1 ? one : `${n} ${more}`;
   const mins = ms => { const m = Math.round(ms / 60000); return m < 1 ? 'פחות מדקה' : m === 1 ? 'דקה' : `${m} דקות`; };
 
+  /** The last meeting of a lab. One the teacher forgot to end is over when nobody has been in it for an hour and a half. */
+  function meeting(root, lab, now) {
+    const S = root.sessions?.[lab]; if (!S?.start) return { start: null, end: null, open: false, fresh: S?.fresh || 0, past: values(S?.past) };
+    const last = Math.max(S.start, ...Object.values(root.students || {}).filter(s => s?.lab === lab).map(s => s.seen || 0)), end = S.end || (now - last > 90 * 60000 ? last : null);
+    return { start: S.start, end, open: !end, fresh: S.fresh || 0, past: values(S.past) };
+  }
+  /** Where the class stands in a lab: 'new' nobody did it, 'live' a meeting is running, 'mid' a good part stopped on the way, 'done' it is over. */
+  function standing(root, lab, now, waitMin) {
+    const c = view(root, lab, now, waitMin), S = meeting(root, lab, now), done = c.part.filter(x => x.L.done), mid = c.part.filter(x => !x.L.done), none = c.list.filter(x => !x.L), on = c.list.filter(x => x.here);
+    const state = S.open ? 'live' : !c.part.length || (!S.start && on.length) ? 'new' : mid.length * 4 >= c.part.length ? 'mid' : 'done';
+    const at = {}; for (const x of mid) at[x.step] = (at[x.step] || 0) + 1;
+    return { c, S, state, done, mid, none, on, rounds: Object.entries(root.rounds?.[lab] || {}).sort((a, b) => b[0] - a[0]), last: S.end || Math.max(0, ...c.part.map(x => Math.max(x.L.at || 0, x.L.doneAt || 0))), most: +Object.entries(at).sort((a, b) => b[1] - a[1])[0]?.[0] };
+  }
+
   /** The class as the tiles see it: one lab in front, every student with the record of that lab. */
   function view(root, lab, now, waitMin) {
-    const M = LABS[lab], all = Object.entries(root.students || {}).filter(([, s]) => s?.name).sort((a, b) => (a[1].joined || 0) - (b[1].joined || 0));
+    const S = meeting(root, lab, now), M = LABS[lab], all = Object.entries(root.students || {}).filter(([, s]) => s?.name).sort((a, b) => (a[1].joined || 0) - (b[1].joined || 0));
     const by = {}; for (const [id, s] of all) (by[s.name] ||= []).push(id);
     const label = {}; for (const [n, ids] of Object.entries(by)) ids.forEach((id, i) => { label[id] = ids.length > 1 ? `${n} ${i + 1}` : n; });
     const list = all.map(([id, s]) => {
       const L = s.labs?.[lab], here = s.lab === lab && now - (s.seen || 0) < AWAY && !s.hidden;
       const status = !L ? 'new' : L.done ? 'done' : here ? 'go' : 'left';
       return { id, s, L, name: label[id], here, status, step: L?.step ?? -1, phase: L ? M.phases.findIndex(p => L.step <= p[2]) : -1,
-        data: values(L?.data).map(values), log: values(s.log).filter(e => e.lab === lab),
+        data: values(L?.data).map(values), log: values(s.log).filter(e => e.lab === lab && e.t >= S.fresh),
         idle: status === 'go' ? now - Math.max(L.act || 0, L.at || 0) : 0 };
     });
-    const part = list.filter(x => x.L), start = root.sessions?.[lab]?.start ?? (part.length ? Math.min(...part.map(x => x.L.t0)) : now);
-    return { lab, M, now, waitMin, list, part, start, end: root.sessions?.[lab]?.end, root };
+    const part = list.filter(x => x.L), start = S.start ?? (part.length ? Math.min(...part.map(x => x.L.t0)) : now);
+    return { lab, M, now, waitMin, list, part, start, end: S.end, root };
   }
 
   const ids = l => l.map(x => x.id);
@@ -124,5 +138,5 @@ window.Metrics = (() => {
     W18: { section: 'long', title: 'התפתחות הבנה אפיסטמית', q: 'האם יותר תלמידים עוברים את כל הדרך מהשערה, דרך מדידה, למסקנה?', rule: 'תלמידים שיש להם השערה, מדידות ומסקנה, מתוך המשתתפים. זו ראיה לתהליך. רמת ההבנה עצמה דורשת מחוון והערכת מורה.',
       of(c) { const d = across(c, chain), l = d.filter(v => v.value != null).at(-1); return { sub: 'השערה, מדידה ומסקנה באותו ניסוי', foot: l ? `${l.value} מתוך ${l.total} בניסוי האחרון שהסתיים` : 'עוד לא הסתיים ניסוי', kind: 'series', view: 'area', data: d, who: [] }; } },
   };
-  return { T, view, care, STATUS, WHY, COLORS, IDS, mins, plural, values };
+  return { meeting, standing, T, view, care, STATUS, WHY, COLORS, IDS, mins, plural, values };
 })();

@@ -38,14 +38,14 @@ bdi{font-variant-numeric:tabular-nums}
 .world .acts{margin-top:16px}
 .pill{display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:8px 18px;border-radius:12px;border:0;background:#fff;color:var(--ink);font-weight:700;font-size:17px}.pill svg{width:18px;height:18px}
 .pill.clear{background:rgba(255,255,255,.18);color:#fff;backdrop-filter:blur(8px)}.pill.clear:hover{background:rgba(255,255,255,.3)}
-.world em{display:block;font-style:normal}.world .live{margin-top:12px;border:0;padding:8px 14px;min-height:44px;border-radius:12px;background:#d6f0e3;color:#125239;font-weight:700}
+.world em{display:block;font-style:normal}.world em b{display:inline-block;margin-top:12px;padding:5px 13px;border-radius:10px;background:rgba(255,255,255,.92);color:var(--ink);font-size:16px;font-weight:700}.world em .live{background:#bfe9d3;color:#0f4a33}.world em .mid{background:#ffdcbc;color:#6d3608}
 @media (hover:hover) and (min-width:1000px){
   .world:hover,.world:focus-within{flex-grow:1.75}.world:hover img{transform:scale(1.05)}
 }
 @media (max-width:999px){.worlds{display:grid;grid-template-columns:1fr 1fr}.world{min-height:340px}}
 @media (max-width:640px){.home header{grid-template-columns:1fr auto}.home h1{grid-row:2;grid-column:1/-1;text-align:start}.worlds{grid-template-columns:1fr}.world{min-height:290px}}
 
-/* page 2: invite */
+/* page 3: invite */
 .invite{min-height:100dvh;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr)}
 .poster{position:relative;color:#fff;background:var(--deep);overflow:hidden}
 .poster img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -70,7 +70,21 @@ bdi{font-variant-numeric:tabular-nums}
 @media (max-width:900px){.invite{grid-template-columns:1fr;grid-template-rows:auto 1fr}.poster{min-height:250px}}
 @media (max-width:560px){.scan{grid-template-columns:1fr}.qr{max-width:270px}}
 
-/* page 3: the lesson */
+/* page 2: what to do in a lab the class already knows */
+.open .call{justify-content:center;gap:clamp(20px,3.4dvh,36px)}
+#where h2{font-size:clamp(30px,3vw,46px);line-height:1.1}#where p{margin-top:8px;font-size:19px;color:var(--muted);max-width:52ch}
+.stage{display:flex;gap:3px;height:18px;margin-top:22px;border-radius:9px;overflow:hidden}
+#where dl{display:flex;gap:26px;flex-wrap:wrap;margin-top:12px;font-size:17px}#where dl div{display:flex;align-items:center;gap:8px}#where dt{display:flex;align-items:center;gap:8px;color:var(--muted)}#where dt i{width:11px;height:11px;border-radius:50%}#where dd{font-weight:700;font-size:20px}
+#choices{display:grid;gap:12px}
+.choice{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:18px;width:100%;min-height:84px;padding:14px 20px;border:1px solid var(--border);border-radius:16px;background:#fff;text-align:start}
+.choice i{display:grid;place-items:center;width:46px;height:46px;border-radius:12px;background:#e6f1f8;color:var(--accent)}.choice i svg{width:24px;height:24px}.choice>svg{width:22px;height:22px;color:var(--accent)}
+.choice b{display:block;font-size:21px;line-height:1.25}.choice small{display:block;margin-top:2px;font-size:16.5px;color:var(--muted)}
+.choice:hover{border-color:#87afc2;background:#f1f8fc}
+.choice.first{min-height:104px;background:var(--deep);border-color:var(--deep);color:#fff}.choice.first b{font-size:26px}.choice.first small{font-size:18px;color:#d3e3ee}.choice.first i{width:56px;height:56px;background:rgba(255,255,255,.14);color:#fff}.choice.first>svg{color:#fff}.choice.first:hover{background:#214a66}
+#rounds h3{font-size:17px;margin-bottom:8px}
+.came .who .yet{background:none;border-style:dashed;border-color:#a9bdc9;color:var(--muted);font-weight:500;animation:none}
+
+/* page 4: the lesson */
 #teacher-overview{--inset:clamp(10px,1.6dvh,18px);padding:var(--inset) clamp(12px,1.8vw,26px)}
 .overview-context{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:14px;padding:clamp(7px,1.15dvh,12px) 14px;background:#fff;border:1px solid var(--border);border-radius:14px}
 .thumb{padding:0;border:0;background:none;border-radius:10px;overflow:hidden}.thumb img{width:92px;height:52px;object-fit:cover;border-radius:10px}

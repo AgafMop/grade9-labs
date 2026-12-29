@@ -1,5 +1,5 @@
 // Where the class comes from: the live database, or a simulated class when no database is set (or ?demo).
-// Both give the same thing, the class { students: { id: record }, sessions: { lab: { start, end } } }, and call onChange after every change.
+// Both give the same thing, the class { students: { id: record }, sessions: { lab: { start, end, fresh, past } }, rounds: { lab: { id: { start, end, students } } } }, and call onChange after every change.
 window.ClassStore = (() => {
   /** Apply one streamed event (put replaces the value at the path, patch merges its keys, which may be paths). */
   function apply(tree, type, { path, data }) {
@@ -12,6 +12,19 @@ window.ClassStore = (() => {
     const keys = path.split('/').filter(Boolean);
     if (type === 'put') set(keys, data);
     else for (const [k, v] of Object.entries(data || {})) set([...keys, ...k.split('/').filter(Boolean)], v);
+  }
+
+  /** What a new meeting writes: earlier meetings of this round stay listed. */
+  function opened(root, lab, now, t) {
+    const S = root.sessions?.[lab] || {}, m = window.Metrics.meeting(root, lab, now);
+    return { start: t, ...(S.fresh ? { fresh: S.fresh } : {}), past: [...m.past, ...(m.start ? [{ start: m.start, end: m.end || now }] : [])] };
+  }
+  function round(root, lab, now, t) {
+    const m = window.Metrics.meeting(root, lab, now), out = { [`sessions/${lab}`]: { fresh: t } }, students = {};
+    for (const [id, s] of Object.entries(root.students || {})) if (s?.labs?.[lab]) { students[id] = { name: s.name, joined: s.joined || 0, L: s.labs[lab] }; out[`students/${id}/labs/${lab}`] = null; out[`students/${id}/save/${lab}`] = null; }
+    const T = Object.values(students), start = m.past[0]?.start || m.start || Math.min(now, ...T.map(s => s.L.t0 || now));
+    if (T.length) out[`rounds/${lab}/${Math.round(now)}`] = { start, end: m.end || Math.max(start, ...T.map(s => s.L.at || 0)), students };
+    return out;
   }
 
   function live(db, room, onChange, onState) {
@@ -32,9 +45,13 @@ window.ClassStore = (() => {
     const write = (path, method, body) => fetch(`${base}${path}.json`, { method, body: body === undefined ? undefined : JSON.stringify(body) }).then(r => { if (!r.ok) throw new Error(r.status); });
     return {
       now: () => Date.now() + offset, show() {},
-      start: lab => write(`/sessions/${lab}`, 'PUT', { start: { '.sv': 'timestamp' } }), end: lab => write(`/sessions/${lab}/end`, 'PUT', { '.sv': 'timestamp' }),
+      /** A meeting begins: the first one, or one that goes on from where the class stopped. */
+      start: lab => write(`/sessions/${lab}`, 'PUT', opened(tree.root || {}, lab, Date.now() + offset, { '.sv': 'timestamp' })),
+      /** A new round: what the class did so far moves to `rounds`, and everyone begins the lab again. */
+      again: lab => write('', 'PATCH', round(tree.root || {}, lab, Date.now() + offset, { '.sv': 'timestamp' })),
+      end: lab => write(`/sessions/${lab}/end`, 'PUT', { '.sv': 'timestamp' }),
       lowerHand: id => write(`/students/${id}/help`, 'DELETE'), remove: id => write(`/students/${id}`, 'DELETE'),
-      clear: async () => { await write('/students', 'DELETE'); await write('/sessions', 'DELETE'); },
+      clear: async () => { await write('/students', 'DELETE'); await write('/sessions', 'DELETE'); await write('/rounds', 'DELETE'); },
       close() { closed = true; es.close(); },
     };
   }
@@ -62,8 +79,8 @@ window.ClassStore = (() => {
     };
     const MEASURE_AT = { oxygen: [2, 3], stunt: [8], newton: [2], evo: [4] }, HYP_AT = { oxygen: 1, stunt: 7, newton: 2, evo: 3 };
     const FOUND = { oxygen: [4, 'הכי הרבה חמצן בסביבות 40°'], stunt: [9, 'מהירות פי 2, מרחק בלימה פי 3.9'], newton: [3, 'פי 2 במסה, חצי מהמהירות'], evo: [7, 'לצהובות היו בממוצע יותר צאצאים לכל חיפושית'] };
-    const root = { students: {}, sessions: {} };
-    let lab = null, mode = '', joining = [], timer;
+    const root = { students: {}, sessions: {}, rounds: {} };
+    let lab = 'evo', mode = '', joining = [], timer;
     const note = (s, l, k, x, t) => { s.log.push({ t, lab: l, k, ...(x ? { x } : {}) }); s.log = s.log.slice(-40); };
     const begin = (s, l, t) => { s.lab = l; s.labs[l] = { step: 0, name: '', t0: t, at: t, act: t, ms: 0, times: {}, right: 0, wrong: 0, over: 0, runs: R() < .1 ? 2 : 1, score: 0, stars: null, badges: [], done: false }; note(s, l, 'start', '', t); note(s, l, 'step', LABS[l].steps[0][1], t); };
     const sample = (s, l, t) => {
@@ -97,53 +114,53 @@ window.ClassStore = (() => {
       if (!L.done && MEASURE_AT[l].includes(L.step) && (L.data?.length || 0) < 12 && R() < .5) sample(s, l, t);
     }
     const make = i => ({ name: names[i], joined: now() - 60 * min * 24 * 21 + i, seen: now(), labs: {}, log: [], vr: i % 3 === 0, hidden: false, lab: '', pace: 13 + R() * 12, away: false });
-    /** The lessons before this one: two of the other labs, a week apart. */
-    function past(l) {
-      const before = IDS.filter(x => x !== l).slice(0, 2);
-      before.forEach((b, k) => {
-        const start = now() - (before.length - k) * 7 * 24 * 60 * min; root.sessions[b] = { start, end: start + 40 * min };
-        Object.values(root.students).forEach((s, i) => {
-          if ((i * 7 + k * 5) % 11 === 0) return;                // was absent
-          begin(s, b, start + R() * min); s.next = null; s.stuckAt = null; live(s, b, start + (i % 9 === k ? 9 : 40) * min); s.help = null; s.next = null;
-        });
-      });
+    const day = 24 * 60 * min, everyone = () => Object.entries(root.students);
+    /** A lesson that already took place. `cut` = after how many minutes the bell rang. */
+    function past(l, start, cut) {
+      root.sessions[l] = { start, end: start + cut * min };
+      Object.values(root.students).forEach((s, i) => { if ((i * 7 + start % 5) % 11 === 0) return; begin(s, l, start + R() * min); live(s, l, start + cut * min); s.help = null; s.next = null; });
     }
-    function reset(l) {
-      root.students = {}; root.sessions = {}; names.forEach((_, i) => { root.students['demo' + i] = make(i); }); past(l);
-      Object.values(root.students).forEach(s => { s.seen = now() - 60 * min; s.lab = s.lab || ''; });
-      joining = Object.keys(root.students).slice(0, 22);
-    }
-    const join = (id, t) => { const s = root.students[id]; s.lab = lab; s.seen = now(); s.ready = true; s.t = t; };
+    const join = (id, t) => { const s = root.students[id]; if (!s) return; s.lab = lab; s.seen = now(); s.ready = true; s.away = false; };
+    const leave = () => Object.values(root.students).forEach(s => { s.ready = false; s.away = false; s.seen = 0; s.help = null; });
+    /** The students in the room begin the lab, or go on from the step they stopped at. */
     function run(t0) {
-      root.sessions[lab] = { start: t0 };
-      Object.values(root.students).filter(s => s.ready).forEach((s, i) => { begin(s, lab, t0 + R() * min); s.next = null; if (i === 7) s.stuckAt = Math.min(3, LABS[lab].steps.length - 3); });
+      root.sessions[lab] = opened(root, lab, now(), t0);
+      Object.values(root.students).filter(s => s.ready).forEach((s, i) => { s.next = null; if (!s.labs[lab]) { begin(s, lab, t0 + R() * min); if (i === 7) s.stuckAt = Math.min(3, LABS[lab].steps.length - 3); } else if (!s.labs[lab].done) s.labs[lab].at = s.labs[lab].act = t0; });
+    }
+    const isOpen = l => !!root.sessions[l]?.start && !root.sessions[l].end;
+    /** The class of the demo has been through some of the labs: one was cut by the bell, one is complete, one is running now and one is still ahead. */
+    function build() {
+      root.students = {}; root.sessions = {}; root.rounds = {}; names.forEach((_, i) => { root.students['demo' + i] = make(i); });
+      past('stunt', now() - 14 * day, 40); past('oxygen', now() - 7 * day, 17); leave();
+      lab = 'evo'; Object.keys(root.students).slice(0, 22).forEach(id => join(id)); run(now() - 9 * min); mode = 'run';
     }
     function tick() {
       const t = now(), all = Object.values(root.students);
-      if (mode === 'invite' && joining.length) join(joining.shift(), t);
-      if (mode === 'run') {
+      if (mode === 'invite' && joining.length) join(joining.shift());
+      if (isOpen(lab)) {
         all.filter(s => s.ready).forEach(s => live(s, lab, t));
-        const L = root.sessions[lab]; if (L && !L.end) {
-          const a = root.students.demo10; if (a?.ready && !a.away && !a.labs[lab]?.done && t - L.start > 9 * min) { a.away = true; a.seen = t; }
-        }
+        const a = root.students.demo10; if (a?.ready && !a.away && !a.labs[lab]?.done && t - root.sessions[lab].start > 9 * min) { a.away = true; a.seen = t; }
       }
       all.forEach(s => { if (s.ready && !s.away) s.seen = t; });
       onChange(root);
     }
-    onState('demo'); timer = setInterval(tick, 900);
+    build(); onState('demo'); onChange(root); timer = setInterval(tick, 900);
     return {
       now,
-      /** The page being shown: 'invite' has students sign in one by one, 'run' shows a lesson (already 12 minutes in, unless it was just started). */
+      /** The page being shown. On the invite page the students who have not finished the lab sign in one by one. */
       show(m, l) {
-        if (m === 'home') { if (!lab) { lab = 'newton'; reset(lab); mode = 'home'; onChange(root); } return; }
-        if (l !== lab || (m === 'invite' && !root.sessions[l]) || mode === 'home') { lab = l; reset(l); }
-        if (m === 'run' && !root.sessions[lab]) { joining.splice(0).forEach(id => join(id, now())); run(now() - 12 * min); }
-        mode = root.sessions[lab] ? 'run' : m; tick();
+        mode = m; if (m !== 'invite' && !(m === 'run' && !root.sessions[l])) return;
+        if (isOpen(l)) return;
+        if (isOpen(lab)) root.sessions[lab].end = now();
+        lab = l; leave(); joining = everyone().filter(([, s], i) => !s.labs[l]?.done && i < 23).map(([id]) => id);
+        if (m === 'run') { joining.splice(0).forEach(id => join(id)); run(now() - 12 * min); }
+        tick();
       },
-      start: async l => { while (joining.length) join(joining.shift(), now()); run(now()); mode = 'run'; tick(); },
-      end: async l => { root.sessions[l].end = now(); onChange(root); },
+      start: async l => { while (joining.length) join(joining.shift()); run(now()); mode = 'run'; tick(); },
+      again: async l => { if (isOpen(l)) root.sessions[l].end = now(); for (const [p, v] of Object.entries(round(root, l, now(), now()))) apply({ root }, 'put', { path: '/' + p, data: v }); leave(); onChange(root); },
+      end: async l => { root.sessions[l].end = now(); leave(); onChange(root); },
       lowerHand: async id => { root.students[id].help = null; onChange(root); }, remove: async id => { delete root.students[id]; onChange(root); },
-      clear: async () => { root.students = {}; root.sessions = {}; joining = []; onChange(root); }, close: () => clearInterval(timer),
+      clear: async () => { root.students = {}; root.sessions = {}; root.rounds = {}; joining = []; onChange(root); }, close: () => clearInterval(timer),
     };
   }
   return { live, demo, apply, SPEED };
