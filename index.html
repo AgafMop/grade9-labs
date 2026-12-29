@@ -134,7 +134,7 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 2
   <div class="wrap">
     <div class="hero-top">
       <h1><span class="name" lang="en" dir="ltr">StemVrLabs</span><span class="by"><svg width="0.9em" height="0.9em" viewBox="0 0 34 34" aria-hidden="true"><path d="M13 4h8M14.5 4v9L6.6 26.4A2.4 2.4 0 0 0 8.7 30h16.6a2.4 2.4 0 0 0 2.1-3.6L19.5 13V4" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 22h14l3 5.2a1.6 1.6 0 0 1-1.4 2.3H8.4A1.6 1.6 0 0 1 7 27.2Z" fill="#21A89B"/></svg>אגף מו״פ, מינהל חדשנות וטכנולוגיה</span></h1>
-      <p class="lede">ארבעה ניסויים וירטואליים שבהם התלמידים <strong>מודדים, טועים, חוזרים ומסיקים</strong>, כל אחד בעולם משלו. משחקים במשקפי Quest 3 או במחשב.</p>
+      <p class="lede">ארבעה ניסויים וירטואליים שבהם התלמידים <strong>מודדים, טועים, חוזרים ומסיקים</strong>, כל אחד בעולם משלו. משחקים במשקפי Quest 3 או במחשב. <a class="more" href="/dashboard/">לדשבורד של המורה</a></p>
     </div>
     <ul class="worlds" aria-label="ארבעת הניסויים">
       <li style="--c:var(--mars)"><a href="#lab-1"><img src="img/oxygen.jpg" alt="" width="1280" height="720"><span class="cap"><b>מחולל החמצן</b><small>בסיס על מאדים</small></span></a><p class="subj">כימיה</p></li>
@@ -229,5 +229,14 @@ footer .wrap{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 2
   </div>
 </footer>
 
+<script>
+// a class link (?class=NAME) from the dashboard: remember it here and hand it on to the labs, which are on another address
+{
+  const given = new URLSearchParams(location.search).get('class');
+  try { if (given) sessionStorage.setItem('class', given); } catch { /* */ }
+  let room = given; try { room ||= sessionStorage.getItem('class'); } catch { /* */ }
+  if (room) for (const a of document.querySelectorAll('a[href^="https://agafmop.github.io/"]')) { const u = new URL(a.href); u.searchParams.set('class', room); a.href = u; }
+}
+</script>
 </body>
 </html>
