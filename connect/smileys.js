@@ -1,170 +1,95 @@
-// The goodbye question of every lab: "how was it?", five smileys in the air, and the student touches one.
-// The same file in all the labs (source: grade9-labs/connect/smileys.js); only the theme changes:
-//   bubble (oxygen lab), tyre (stunt lab), ball (bowling lab), beetle (forest lab).
+// The goodbye question of every lab: "how was it?", five flat smileys on a white tile in the air, each one a button.
+// The same file in all the labs (source: grade9-labs/connect/smileys.js); the theme only colours the tile's edge.
 // 1 = not at all, on the right, to 5 = very much, on the left. The choice goes to window.labMood, and the class dashboard's
 // connector (lab-connect.js) sends it. No answer within a minute: the lab simply goes on.
 export const MOODS = [
-  { v: 1, text: 'לא מרוצה בכלל', color: 0xd8402f },
-  { v: 2, text: 'לא מרוצה', color: 0xf0853a },
-  { v: 3, text: 'בסדר', color: 0xf7c63a },
-  { v: 4, text: 'מרוצה', color: 0x9ccb3b },
-  { v: 5, text: 'מרוצה מאוד', color: 0x2fa856 },
+  { v: 1, text: 'לא מרוצה בכלל', color: '#d8402f' },
+  { v: 2, text: 'לא מרוצה', color: '#f0853a' },
+  { v: 3, text: 'בסדר', color: '#f7c63a' },
+  { v: 4, text: 'מרוצה', color: '#9ccb3b' },
+  { v: 5, text: 'מרוצה מאוד', color: '#2fa856' },
 ];
+const EDGE = { bubble: '#3cc4bc', tyre: '#ffb62e', ball: '#ff3fa4', beetle: '#d9a93f' };
+
+/** A flat smiley in a 48 × 48 box, the same drawing as on the dashboard. */
+function drawFace(g, v, color) {
+  const p = (d, w, fill) => { const q = new Path2D(d); if (fill) { g.fillStyle = fill; g.fill(q); } if (w) { g.lineWidth = w; g.stroke(q); } };
+  g.fillStyle = color; g.beginPath(); g.arc(24, 24, 22, 0, 7); g.fill();
+  g.strokeStyle = '#1c2733'; g.lineCap = g.lineJoin = 'round';
+  if (v === 5) p('M16.5 23l-5-5a2.9 2.9 0 0 1 5-3 2.9 2.9 0 0 1 5 3zM31.5 23l-5-5a2.9 2.9 0 0 1 5-3 2.9 2.9 0 0 1 5 3z', 0, '#d8203a'); else p('M17 19v2M31 19v2', 4.6);
+  if (v === 1) p('M12.5 12.5l7 3M35.5 12.5l-7 3', 2.8);
+  p(['M15 33Q24 24 33 33', 'M16 32Q24 27 32 32', 'M16 31H32', 'M15 28Q24 36 33 28', 'M13 27H35Q33 38 24 38T13 27Z'][v - 1], v === 5 ? 2.2 : 2.8, v === 5 && '#fff');
+}
 
 /**
  * scene, head(v) → world position of the eyes, look(q) → world rotation of the head, isXR() → in a headset?
  * fov() → { v, aspect } of the desktop camera; tips() → [{ at: Vector3, pulse?() }] world points that can touch; sound(name) 'near' | 'pick'
  */
 export function createSmileys(THREE, { scene, theme = 'bubble', head, look, isXR, fov, tips = () => [], sound = () => {} }) {
-  const R = { bubble: 0.048, tyre: 0.041, ball: 0.05, beetle: 0.043 }[theme], trash = [], group = new THREE.Group(); group.name = 'smileys'; group.visible = false;
+  const STEP = 0.132, SIDE = 0.12, LIFT = 0.014, W = STEP * 5 + 0.05, HIGH = 0.292, PPM = 2400, FONT = 'Heebo, "Segoe UI", Arial, sans-serif';
+  const trash = [], group = new THREE.Group(); group.name = 'smileys'; group.visible = false;
   const keep = x => { trash.push(x); return x; };
-  const mat = (color, o = {}) => keep(new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0.22, roughness: 0.38, metalness: 0, ...o }));
-  const mesh = (geo, m, parent, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(keep(geo), m); o.position.set(x, y, z); parent.add(o); return o; };
-  const ink = mat(0x1c1a22, { emissiveIntensity: 0, roughness: 0.25 }), white = keep(new THREE.MeshBasicMaterial({ color: 0xffffff }));
-  const black = mat(0x202226, { emissiveIntensity: 0.35, roughness: 0.85 }), red = mat(0xe0243a, { emissiveIntensity: 0.45 });
 
-  // ---- a face on the front of a unit ball ----
-  const onBall = (x, y, lift = 0) => new THREE.Vector3(x, y, Math.sqrt(Math.max(0.05, 1 - x * x - y * y))).multiplyScalar(1 + lift);
-  const stroke = (pts, r, parent, m = ink) => {
-    mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, r, 8), m, parent);
-    for (const p of [pts[0], pts[pts.length - 1]]) mesh(new THREE.SphereGeometry(r, 10, 8), m, parent, p.x, p.y, p.z);
-  };
-  const arc = (w, y, bend, r, parent, m) => stroke(Array.from({ length: 9 }, (_, i) => { const t = i / 4 - 1; return onBall(t * w, y + bend * (1 - t * t), 0.01); }), r, parent, m);
-  function heart(x, y, parent) {
-    const s = new THREE.Shape(); s.moveTo(0, -0.2); s.bezierCurveTo(-0.32, 0.02, -0.2, 0.26, 0, 0.1); s.bezierCurveTo(0.2, 0.26, 0.32, 0.02, 0, -0.2);
-    const o = mesh(new THREE.ExtrudeGeometry(s, { depth: 0.05, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.03, bevelSegments: 3, curveSegments: 10 }), red, parent);
-    o.position.copy(onBall(x, y, -0.02)); o.lookAt(o.position.clone().multiplyScalar(2)); return o;
-  }
-  function face(v) {
-    const f = new THREE.Group();
-    for (const s of [-1, 1]) {
-      if (v === 5) { heart(s * 0.33, 0.24, f); continue; }
-      const p = onBall(s * 0.3, 0.22), e = mesh(new THREE.SphereGeometry(0.115, 16, 12), ink, f, p.x, p.y, p.z); e.scale.set(0.85, 1.25, 0.5);
-      const g = onBall(s * 0.3 + 0.035, 0.29, 0.055); mesh(new THREE.SphereGeometry(0.032, 8, 8), white, f, g.x, g.y, g.z);
-      if (v === 1) stroke([onBall(s * 0.5, 0.56, 0.02), onBall(s * 0.32, 0.47, 0.02), onBall(s * 0.13, 0.37, 0.02)], 0.045, f);
-      if (v === 2) stroke([onBall(s * 0.46, 0.44, 0.02), onBall(s * 0.32, 0.51, 0.02), onBall(s * 0.18, 0.54, 0.02)], 0.035, f);
-    }
-    if (v === 5) {                                              // a wide open laugh
-      const s = [], n = 12; for (let i = 0; i <= n; i++) { const a = Math.PI * i / n; s.push(onBall(-Math.cos(a) * 0.5, -0.12 - Math.sin(a) * 0.42, 0.03)); }
-      const geo = new THREE.BufferGeometry(), at = [], c = onBall(0, -0.3, 0.04);
-      for (let i = 0; i < n; i++) at.push(...c.toArray(), ...s[i].toArray(), ...s[i + 1].toArray());
-      at.push(...c.toArray(), ...s[n].toArray(), ...onBall(0, -0.12, 0.03).toArray(), ...c.toArray(), ...onBall(0, -0.12, 0.03).toArray(), ...s[0].toArray());
-      geo.setAttribute('position', new THREE.Float32BufferAttribute(at, 3)); geo.computeVertexNormals();
-      mesh(geo, keep(new THREE.MeshBasicMaterial({ color: 0x5a1220, side: THREE.DoubleSide })), f);
-      stroke(s, 0.04, f); stroke([-0.5, -0.25, 0, 0.25, 0.5].map(x => onBall(x, -0.12, 0.05)), 0.05, f, white);
-    } else arc([0.34, 0.32, 0.34, 0.42][v - 1], [-0.52, -0.42, -0.3, -0.2][v - 1], [0.24, 0.14, 0, -0.26][v - 1], 0.052, f);
-    return f;
-  }
-
-  // ---- what carries the face, one look per lab: a unit ball, `turn` is what spins when a hand comes near ----
-  const BODY = {
-    bubble(c, b) {
-      mesh(new THREE.SphereGeometry(1, 40, 28), mat(c, { roughness: 0.2 }), b).scale.setScalar(0.97);
-      const glass = keep(new THREE.MeshStandardMaterial({ color: 0xd9f6ff, emissive: 0x9fe9ff, emissiveIntensity: 0.15, transparent: true, opacity: 0.09, roughness: 0.05, metalness: 0.1, depthWrite: false }));
-      mesh(new THREE.SphereGeometry(1.24, 40, 28), glass, b).renderOrder = 3;
-      const shine = mesh(new THREE.SphereGeometry(0.15, 14, 10), white, b, -0.62, 0.72, 0.78); shine.scale.set(1.3, 0.7, 0.35);
-      const turn = new THREE.Group(); b.add(turn);                  // small oxygen bubbles around it
-      for (let i = 0; i < 5; i++) { const a = i * 2.4 + c % 7; mesh(new THREE.SphereGeometry(0.1 + 0.05 * (i % 3), 14, 10), glass, turn, Math.cos(a) * 1.5, Math.sin(a) * 1.42, -0.1); }
-      return turn;
-    },
-    tyre(c, b) {
-      const turn = new THREE.Group(); b.add(turn);
-      const tyre = mesh(new THREE.TorusGeometry(1.14, 0.3, 18, 48), black, turn, 0, 0, 0.1); tyre.scale.z = 1.5;
-      const lug = keep(new THREE.BoxGeometry(0.13, 0.12, 0.72));
-      for (let i = 0; i < 26; i++) { const a = i / 26 * Math.PI * 2, o = new THREE.Mesh(lug, black); o.position.set(Math.cos(a) * 1.43, Math.sin(a) * 1.43, 0.1); o.rotation.z = a; turn.add(o); }
-      mesh(new THREE.TorusGeometry(0.98, 0.05, 10, 48), mat(0xe4e9ee, { metalness: 0.7, roughness: 0.25, emissiveIntensity: 0.12 }), turn, 0, 0, 0.42);
-      mesh(new THREE.SphereGeometry(1, 40, 28), mat(c), b).scale.set(0.97, 0.97, 0.97);
-      return turn;
-    },
-    ball(c, b) {
-      mesh(new THREE.SphereGeometry(1.08, 44, 30), mat(c, { roughness: 0.08, metalness: 0.15 }), b, 0, 0, -0.11);
-      const hole = mat(0x120d1c, { emissiveIntensity: 0 });
-      for (const [x, y] of [[-0.15, 0.86], [0.15, 0.86], [0, 0.71]]) { const p = onBall(x, y, -0.02); const o = mesh(new THREE.SphereGeometry(0.095, 14, 10), hole, b, p.x, p.y, p.z); o.scale.setScalar(1); }
-      const turn = new THREE.Group(); b.add(turn);                  // a neon lane ring
-      mesh(new THREE.TorusGeometry(1.34, 0.03, 8, 60), keep(new THREE.MeshBasicMaterial({ color: 0x2ff3e0 })), turn);
-      mesh(new THREE.SphereGeometry(0.085, 12, 10), white, turn, 1.34, 0, 0);
-      return turn;
-    },
-    beetle(c, b) {
-      mesh(new THREE.SphereGeometry(1, 40, 28), mat(c, { roughness: 0.22 }), b).scale.set(0.98, 0.98, 0.95);
-      const turn = new THREE.Group(); b.add(turn);
-      mesh(new THREE.SphereGeometry(0.5, 24, 16), black, b, 0, 0.88, -0.18).scale.set(1.1, 0.72, 0.8);
-      for (const s of [-1, 1]) {
-        stroke([new THREE.Vector3(s * 0.2, 1.12, -0.1), new THREE.Vector3(s * 0.36, 1.45, 0), new THREE.Vector3(s * 0.64, 1.58, 0.05)], 0.045, b, black);
-        mesh(new THREE.SphereGeometry(0.09, 10, 8), black, b, s * 0.64, 1.58, 0.05);
-        for (const [y, d] of [[0.42, 0.3], [0, 0.02], [-0.42, -0.28]]) stroke([new THREE.Vector3(s * 0.8, y, -0.25), new THREE.Vector3(s * 1.2, y + d * 0.6 + 0.08, -0.2), new THREE.Vector3(s * 1.38, y + d - 0.12, -0.1)], 0.055, b, black);
-        for (const [x, y, r] of [[0.76, 0.42, 0.12], [0.8, -0.32, 0.13]]) { const p = onBall(s * x, y), o = mesh(new THREE.SphereGeometry(r, 14, 10), black, b, p.x * 0.97, p.y * 0.97, p.z * 0.92); o.scale.set(0.6, 1, 0.6); }
-        // the wing covers behind the body open as a hand comes near
-        const w = new THREE.Group(); w.position.set(0, 0.7, -0.45); turn.add(w); w.userData.side = s;
-        mesh(new THREE.SphereGeometry(0.98, 28, 18), mat(c, { roughness: 0.22, emissiveIntensity: 0.12 }), w, s * 0.3, -0.72, 0).scale.set(0.72, 1, 0.3);
-      }
-      turn.userData.wings = true;
-      return turn;
-    },
-  };
-
-  // ---- text: one question, one word under the smiley the hand is near ----
-  function label(w, h) {
-    const c = document.createElement('canvas'); c.width = Math.round(w * 2400); c.height = Math.round(h * 2400);
-    const g = c.getContext('2d'), tex = keep(new THREE.CanvasTexture(c)); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
-    const o = new THREE.Mesh(keep(new THREE.PlaneGeometry(w, h)), keep(new THREE.MeshBasicMaterial({ map: tex, transparent: true, toneMapped: false, depthWrite: false, fog: false }))); o.renderOrder = 6; group.add(o);
-    let was = null;
-    o.userData.text = t => {
-      if (t === was) return; was = t; const W = c.width, H = c.height; g.clearRect(0, 0, W, H); tex.needsUpdate = true; if (!t) return;
-      g.direction = 'rtl'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `800 ${Math.round(H * 0.56)}px Heebo, "Segoe UI", Arial, sans-serif`;
-      const tw = Math.min(W - 8, g.measureText(t).width + H * 0.9); g.fillStyle = 'rgba(12,20,34,.86)'; g.beginPath(); g.roundRect((W - tw) / 2, 2, tw, H - 4, H / 2); g.fill();
-      g.fillStyle = '#fff'; g.fillText(t, W / 2, H * 0.54, W - H * 0.6);
-    };
+  /** A drawn rectangle. Everything is painted in order, so nothing on the tile fights with the tile. */
+  function sheet(w, h, order, parent, draw) {
+    const c = document.createElement('canvas'); c.width = Math.round(w * PPM); c.height = Math.round(h * PPM);
+    const g = c.getContext('2d'), tex = keep(new THREE.CanvasTexture(c)); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+    const o = new THREE.Mesh(keep(new THREE.PlaneGeometry(w, h)), keep(new THREE.MeshBasicMaterial({ map: tex, transparent: true, toneMapped: false, depthWrite: false, fog: false })));
+    o.renderOrder = order; parent.add(o);
+    let was; o.userData.draw = (...a) => { const k = JSON.stringify(a); if (k === was) return; was = k; g.clearRect(0, 0, c.width, c.height); draw(g, c.width, c.height, ...a); tex.needsUpdate = true; };
+    o.userData.again = () => { const a = was && JSON.parse(was); was = undefined; if (a) o.userData.draw(...a); };
     return o;
   }
-  const title = label(0.42, 0.056), word = label(0.3, 0.044);
+  const box = (g, x, y, w, h, r) => { g.beginPath(); g.roundRect(x, y, w, h, r); };
+  const text = (g, t, x, y, px, weight, color) => { g.direction = 'rtl'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = `${weight} ${px}px ${FONT}`; g.fillStyle = color; g.fillText(t, x, y); };
 
-  const items = MOODS.map(m => {
-    const o = new THREE.Group(), b = new THREE.Group(); o.name = `smiley:${m.v}`; o.add(b);
-    const turn = BODY[theme](m.color, b); b.add(face(m.v));
-    // an invisible ball a little larger than the smiley: what the ray and the mouse hit
-    const hit = mesh(new THREE.SphereGeometry(1.45, 12, 8), keep(new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })), o);
-    hit.name = o.name; group.add(o);
-    return { ...m, o, b, turn, hit, home: new THREE.Vector3(), near: 0, point: false, size: 0 };
+  const card = sheet(W + 0.03, HIGH + 0.03, 20, group, (g, w, h) => {
+    const m = 0.015 * PPM, r = 0.028 * PPM;
+    g.shadowColor = 'rgba(6,16,28,.5)'; g.shadowBlur = m * 0.9; g.shadowOffsetY = m * 0.25; g.fillStyle = '#fff'; box(g, m, m, w - 2 * m, h - 2 * m, r); g.fill();
+    g.shadowColor = 'transparent'; g.lineWidth = 0.004 * PPM; g.strokeStyle = EDGE[theme]; box(g, m + g.lineWidth / 2, m + g.lineWidth / 2, w - 2 * m - g.lineWidth, h - 2 * m - g.lineWidth, r - g.lineWidth / 2); g.stroke();
   });
-  // sparks for the thank-you, in the colour of the choice
-  const bits = Array.from({ length: 22 }, () => { const o = mesh(new THREE.SphereGeometry(0.0055, 8, 6), white, group); o.visible = false; return { o, v: new THREE.Vector3() }; });
+  const title = sheet(W - 0.04, 0.078, 21, group, (g, w, h, t, sub) => { text(g, t, w / 2, sub ? h * 0.3 : h * 0.5, 0.034 * PPM, 800, '#193b50'); if (sub) text(g, sub, w / 2, h * 0.78, 0.0205 * PPM, 500, '#4d6677'); });
+  title.position.set(0, HIGH / 2 - 0.054, 0.001);
+  const word = sheet(0.24, 0.036, 21, group, (g, w, h, t) => { if (t) text(g, t, w / 2, h / 2, 0.0235 * PPM, 700, '#193b50'); });
+
+  const ROW = -0.028;
+  const items = MOODS.map((m, i) => {
+    const o = new THREE.Group(); o.name = `smiley:${m.v}`; o.position.set((2 - i) * STEP, ROW, 0); group.add(o);
+    const shade = sheet(SIDE + 0.02, SIDE + 0.02, 22, o, (g, w, h) => { const k = 0.01 * PPM; g.shadowColor = 'rgba(20,50,75,.42)'; g.shadowBlur = k * 0.8; g.shadowOffsetY = k * 0.45; g.fillStyle = '#c9d8e2'; box(g, k, k, w - 2 * k, h - 2 * k, 0.02 * PPM); g.fill(); });
+    const face = sheet(SIDE, SIDE, 23, o, (g, w, h, on) => {
+      const l = (on ? 0.0045 : 0.002) * PPM; g.fillStyle = on ? '#eef7fc' : '#fff'; g.strokeStyle = on ? '#226a9b' : '#c3d3de'; g.lineWidth = l; box(g, l / 2, l / 2, w - l, h - l, 0.019 * PPM); g.fill(); g.stroke();
+      const s = w * 0.8 / 48; g.translate(w * 0.1, h * 0.1); g.scale(s, s); drawFace(g, m.v, m.color); g.setTransform(1, 0, 0, 1, 0, 0);
+    });
+    shade.position.z = 0.001; face.name = o.name; face.userData.draw(false);
+    return { ...m, o, shade, hit: face, home: o.position.clone(), near: 0, point: false, size: 0, z: LIFT };
+  });
+  card.userData.draw(); items.forEach(it => it.shade.userData.draw());
   // where the hand touches, so the student sees what to touch with
-  const dots = [0, 1, 2, 3, 4, 5].map(() => { const o = mesh(new THREE.SphereGeometry(0.007, 12, 8), keep(new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85 })), scene); o.visible = false; return o; });
+  const dots = [0, 1].map(() => { const o = new THREE.Mesh(keep(new THREE.SphereGeometry(0.0065, 14, 10)), keep(new THREE.MeshBasicMaterial({ color: 0x226a9b, transparent: true, toneMapped: false, fog: false }))); o.renderOrder = 30; o.visible = false; scene.add(o); return o; });
   scene.add(group);
 
-  const H = new THREE.Vector3(), F = new THREE.Vector3(), P = new THREE.Vector3(), Q = new THREE.Quaternion();
-  let yaw = 0, T = 0, done = null, picked = null, gone = 0, closing = false, limit = 60, scale = 1, following = false, armed = false;
+  const H = new THREE.Vector3(), F = new THREE.Vector3(), P = new THREE.Vector3(), Q = new THREE.Quaternion(), E = new THREE.Euler();
+  let yaw = 0, T = 0, done = null, picked = null, gone = 0, closing = false, limit = 60, scale = 1, following = false, armed = false, open = 0;
   const headYaw = () => { F.set(0, 0, -1).applyQuaternion(look(Q)); return Math.atan2(-F.x, -F.z); };
 
-  /** In a headset: an arc within arm's reach, at chest height. On a screen: a row across the middle of the view. */
+  /** In a headset: within arm's reach, at chest height, leaning back towards the eyes. On a screen: in the middle of the view. */
   function place() {
-    head(H); group.position.copy(H); group.rotation.set(0, yaw, 0); group.updateMatrixWorld(true);
+    head(H);
     if (isXR()) {
-      scale = 1; const r = 0.5, step = 0.3;                          // 15 cm apart
-      items.forEach((it, i) => { const a = (2 - i) * step; it.home.set(Math.sin(a) * r, -0.2, -Math.cos(a) * r); });
-      title.position.set(0, -0.06, -r - 0.02); word.userData.gap = 0.1;
+      scale = 1; group.position.set(H.x - Math.sin(yaw) * 0.46, H.y - 0.19, H.z - Math.cos(yaw) * 0.46);
+      group.rotation.set(-0.36, yaw, 0, 'YXZ');
     } else {
-      const f = fov(), d = 0.75, half = Math.tan(f.v * Math.PI / 360) * d, pitch = new THREE.Euler().setFromQuaternion(look(Q), 'YXZ').x;
-      scale = Math.min(1.35, half * f.aspect / 0.4); const step = 0.155 * scale;
-      const tilt = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), pitch);
-      items.forEach((it, i) => it.home.set((2 - i) * step, 0, -d).applyQuaternion(tilt));
-      title.position.set(0, 0.15 * scale, -d).applyQuaternion(tilt); word.userData.gap = 0.105 * scale;
+      const f = fov(), d = 0.75, half = Math.tan(f.v * Math.PI / 360) * d, pitch = E.setFromQuaternion(look(Q), 'YXZ').x;
+      scale = Math.min(1.12, half * f.aspect * 2 * 0.94 / W); group.rotation.set(pitch, yaw, 0, 'YXZ');
+      group.position.set(0, 0, -d).applyEuler(group.rotation).add(H);
     }
-    title.scale.setScalar(scale); word.scale.setScalar(scale);
   }
-
-  /** Turned to the student: to the eyes in a headset, square to the screen on a computer. */
-  const G = new THREE.Quaternion();
-  const toEyes = o => { if (isXR()) o.lookAt(H); else o.quaternion.copy(G.copy(group.quaternion).invert().multiply(look(Q))); };
 
   function end(v) { const f = done; done = null; group.visible = false; dots.forEach(o => { o.visible = false; }); f?.(v); }
   function pick(v) {
     if (!done || picked || closing || T < 0.7) return false;
     picked = items[v - 1]; gone = 0; window.labMood = { v, t: Date.now() };
-    title.userData.text('תודה!'); word.userData.text(''); sound('pick', v);
-    const c = keep(new THREE.MeshBasicMaterial({ color: picked.color }));
-    for (const [i, p] of bits.entries()) { p.o.material = i % 3 ? c : white; p.o.position.copy(picked.o.position); p.o.visible = true; p.o.scale.setScalar(1); p.v.randomDirection().multiplyScalar(0.12 + Math.random() * 0.22); p.v.y += 0.12; }
+    title.userData.draw('תודה!'); sound('pick', v);
     return true;
   }
 
@@ -175,40 +100,39 @@ export function createSmileys(THREE, { scene, theme = 'bubble', head, look, isXR
       let d = headYaw() - yaw; d = Math.atan2(Math.sin(d), Math.cos(d));
       if (Math.abs(d) > 0.9 || following) { following = Math.abs(d) > 0.06; yaw += d * Math.min(1, dt * 2.5); place(); }
     }
-    head(H);
-    // touching with a controller or a finger
-    let touch = null, close = null, best = R * 2.4; const list = isXR() && !picked && !closing ? tips() : [];
+    const shut = closing || (picked && gone > 1.35);
+    open += ((shut ? 0 : 1) - open) * Math.min(1, dt * 10); group.scale.setScalar(Math.max(0.001, scale * (0.85 + 0.15 * open)));
+    for (const o of [card, title, word]) o.material.opacity = open;
+    group.updateMatrixWorld(true);
+
+    // touching with a controller or a finger: it presses the button in, like a real one
+    let touch = null, close = null, best = 0.11, clear = true; const list = isXR() && !picked && !closing ? tips() : [];
     dots.forEach((o, i) => { const t = list[i]; o.visible = !!t; if (t) o.position.copy(t.at); });
-    let clear = true;
-    for (const t of list) for (const it of items) {
-      const d = it.o.getWorldPosition(P).distanceTo(t.at);
-      if (d < R * 1.35) { clear = false; touch = { it, t }; }
-      if (d < best) { best = d; close = { it, t }; }
+    items.forEach(it => { it.push = LIFT; });
+    for (const t of list) {
+      group.worldToLocal(P.copy(t.at));
+      const it = items.find(q => Math.abs(P.x - q.home.x) < STEP / 2 && Math.abs(P.y - q.home.y) < SIDE / 2 + 0.008); if (!it || P.z < -0.09) continue;
+      if (P.z < best) { best = P.z; close = { it, t }; }
+      if (P.z < LIFT) it.push = Math.max(0.002, P.z);
+      if (P.z < 0.006) { clear = false; touch = { it, t }; }
     }
     if (T > 0.7 && clear) armed = true;                               // a hand that was already there does not count as a touch
     for (const it of items) {
-      const on = !picked && (it.point || close?.it === it);
+      const on = !picked && !closing && (it.point || close?.it === it);
       if (on && !it.on) { sound('near'); if (close?.it === it) close.t.pulse?.(0.2, 20); }
-      it.on = on; it.near += ((on ? 1 : 0) - it.near) * Math.min(1, dt * 12);
-      const i = it.v - 1, want = picked ? (picked === it ? (gone < 1.5 ? 1.55 : 0) : 0) : closing ? 0 : T > 0.1 + i * 0.09 ? 1 : 0;
-      it.size += (want - it.size) * Math.min(1, dt * 9);
-      P.copy(it.home); P.y += Math.sin(T * 1.6 + i * 1.1) * 0.0045;   // floats
-      if (picked === it) P.copy(items[2].home);
-      if (gone || picked) it.o.position.lerp(P, Math.min(1, dt * 6)); else it.o.position.copy(P);
-      it.o.visible = it.size > 0.01; it.o.scale.setScalar(Math.max(0.001, R * scale * it.size * (1 + it.near * 0.18)));
-      toEyes(it.o); if (!isXR()) it.o.rotateY(-Math.atan2(it.o.position.x, 0.75));
-      it.b.rotation.z = it.near * Math.sin(T * 9) * 0.07 + (picked === it ? Math.sin(gone * 10) * 0.12 : 0);
-      const go = Math.max(it.near, picked === it ? 1 : 0);
-      if (it.turn.userData.wings) for (const w of it.turn.children) w.rotation.z = w.userData.side * (0.12 + go * (0.62 + Math.sin(T * 26) * 0.09)); else it.turn.rotation.z += dt * (0.25 + go * 4);
+      it.on = on; it.near += ((on || picked === it ? 1 : 0) - it.near) * Math.min(1, dt * 14);
+      it.size += ((T > 0.12 + (it.v - 1) * 0.06 ? 1 : 0) - it.size) * Math.min(1, dt * 12);
+      const lift = armed && it.push < LIFT ? it.push : LIFT + it.near * 0.006;
+      it.z += (lift - it.z) * Math.min(1, dt * 22);
+      it.hit.userData.draw(on || picked === it); it.hit.position.z = it.z;
+      const other = picked && picked !== it ? Math.max(0.22, 1 - gone * 4) : 1;
+      it.hit.material.opacity = it.size * open * other; it.shade.material.opacity = it.size * open * other;
+      it.o.scale.setScalar((0.7 + 0.3 * it.size) * (1 + it.near * 0.05 + (picked === it ? Math.sin(Math.min(1, gone * 3) * Math.PI) * 0.12 : 0)));
     }
-    const w = items.find(it => it.on);
-    word.userData.text(w ? w.text : ''); if (w) { word.position.copy(w.o.position); word.position.y -= word.userData.gap; toEyes(word); }
-    toEyes(title); title.visible = !closing;
-    if (picked) {
-      gone += dt;
-      for (const p of bits) { p.v.y -= dt * 0.25; p.o.position.addScaledVector(p.v, dt); p.o.scale.setScalar(Math.max(0.001, 1 - gone / 1.3)); }
-      if (gone > 1.9) end(picked.v);
-    } else if (closing) { gone += dt; if (gone > 0.5) end(null); }
+    const w = picked || items.find(it => it.on);
+    word.userData.draw(w ? w.text : ''); if (w) word.position.set(w.home.x + (w.v === 1 ? -0.012 : w.v === 5 ? 0.012 : 0), ROW - SIDE / 2 - 0.027, 0.002);
+    if (picked) { gone += dt; if (gone > 1.8) end(picked.v); }
+    else if (closing) { gone += dt; if (gone > 0.5) end(null); }
     else if (touch && armed) { if (pick(touch.it.v)) touch.t.pulse?.(0.7, 90); }
     else if (T > limit) { closing = true; gone = 0; }
   }
@@ -216,14 +140,16 @@ export function createSmileys(THREE, { scene, theme = 'bubble', head, look, isXR
   return {
     group, items, frame, pick,
     get open() { return !!done; }, get picked() { return picked?.v ?? null; },
+    /** Half the width of a button in the world, for labs that aim by distance. */
+    get reach() { return STEP / 2 * scale; },
     /** The ray or the mouse is over a smiley. */
     hover(v, on) { items[v - 1].point = on; },
     /** Ask once. Resolves with 1–5, or null when nobody answers. */
     ask({ seconds = 60 } = {}) {
-      window.labMood = null; T = 0; picked = null; closing = false; gone = 0; limit = seconds; following = false; armed = false;
-      items.forEach(it => { it.size = 0; it.near = 0; it.point = false; }); bits.forEach(p => { p.o.visible = false; });
-      yaw = headYaw(); place(); title.userData.text('איך הייתה החוויה?'); group.visible = true;
-      document.fonts?.load?.('800 40px Heebo').then(() => { if (!picked && done) { title.userData.text(''); title.userData.text('איך הייתה החוויה?'); } }).catch(() => {});
+      window.labMood = null; T = 0; picked = null; closing = false; gone = 0; limit = seconds; following = false; armed = false; open = 0;
+      items.forEach(it => { it.size = 0; it.near = 0; it.point = false; it.on = false; });
+      yaw = headYaw(); place(); title.userData.draw('איך הייתה החוויה?', isXR() ? 'נוגעים בסמיילי שמתאים לכם' : 'לוחצים על הסמיילי שמתאים לכם'); group.visible = true;
+      Promise.all(['800', '700', '500'].map(w => document.fonts?.load?.(`${w} 40px Heebo`, 'א'))).then(() => { title.userData.again(); word.userData.again(); }).catch(() => {});
       return new Promise(r => { done = r; });
     },
     dispose() { end(null); group.removeFromParent(); dots.forEach(o => o.removeFromParent()); trash.forEach(x => x.dispose?.()); },
